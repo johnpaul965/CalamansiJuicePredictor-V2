@@ -223,22 +223,21 @@ class _LoginScreenState extends State<LoginScreen> {
                     // Logo Mark
                     Center(
                       child: Container(
-                        width: 48,
-                        height: 48,
+                        width: 56,
+                        height: 56,
                         decoration: BoxDecoration(
                           color: AppColors.emerald50,
-                          borderRadius: BorderRadius.circular(12),
+                          borderRadius: BorderRadius.circular(16),
                           border: Border.all(color: AppColors.emerald200),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.eco_outlined,
-                          size: 24,
-                          color: AppColors.emerald700,
+                        child: const Text(
+                          '🍋',
+                          style: TextStyle(fontSize: 26),
                         ),
                       ),
                     ),
-                    const SizedBox(height: 12),
+                    const SizedBox(height: 14),
 
                     // Headings
                     const FittedBox(
@@ -248,7 +247,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 22,
-                          fontWeight: FontWeight.w700,
+                          fontWeight: FontWeight.w800,
                           color: AppColors.slate900,
                           letterSpacing: -0.4,
                         ),
@@ -261,12 +260,12 @@ class _LoginScreenState extends State<LoginScreen> {
                       style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.emerald800,
+                        color: AppColors.emerald700,
                       ),
                     ),
                     const SizedBox(height: 3),
                     const Text(
-                      'Estimate juice yield from total harvest weight',
+                      'Weight-Only Non-Linear Juice Extraction Engine',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,

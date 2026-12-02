@@ -65,44 +65,45 @@ export const ModelResultsTab: React.FC<ModelResultsTabProps> = ({
             </button>
           )}
           <div className="min-w-0">
-            <h1 className="text-base sm:text-lg font-bold text-slate-900 tracking-tight">
-              Tacloban City Calamansi Harvest Study • Model Evaluation
+            <h1 className="text-base sm:text-lg font-extrabold text-slate-900 tracking-tight">
+              Research Analytics Portal
             </h1>
             <p className="text-xs text-slate-500 mt-0.5">
-              Weight-only regression benchmark on N = {RESEARCH_METADATA.clean_samples} clean samples
+              Tacloban City Calamansi Harvest Study • N = {RESEARCH_METADATA.clean_samples} clean samples
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 text-xs text-slate-600 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-200 self-start sm:self-auto">
-          <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0" />
-          <span className="font-semibold">Leyte Normal University</span>
+        <div className="flex items-center gap-2 text-xs text-emerald-800 bg-emerald-50 px-3 py-1.5 rounded-full border border-emerald-200 self-start sm:self-auto">
+          <ShieldCheck className="w-4 h-4 text-emerald-700 shrink-0" />
+          <span className="font-bold">Leyte Normal University</span>
         </div>
       </div>
 
-      {/* Primary Model Summary */}
-      <section className="bg-emerald-50/60 rounded-2xl p-5 sm:p-6 border border-emerald-200 border-l-4 border-l-emerald-700">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      {/* Primary Model Hero Banner */}
+      <section className="bg-gradient-to-br from-slate-900 via-emerald-950 to-teal-900 text-white rounded-2xl p-6 sm:p-7 shadow-md">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-5">
           <div className="min-w-0">
-            <div className="text-xs font-semibold text-emerald-800 mb-1">
-              Primary Model • Grouped 5-Fold CV
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold mb-2.5">
+              <Award className="w-3.5 h-3.5" />
+              <span>PRIMARY MODEL • GROUPED 5-FOLD CV</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold tracking-tight text-slate-900">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight text-white">
               {THESIS_MODELS.primary.name}
             </h2>
-            <p className="text-slate-600 text-xs sm:text-sm mt-1.5 max-w-2xl leading-relaxed">
-              Evaluated using weight-grouped 5-fold cross-validation on <code className="font-mono text-slate-900 font-semibold">{RESEARCH_METADATA.clean_samples}</code> clean samples with in-fold outlier cleaning and L2 Ridge regularization.
+            <p className="text-slate-300 text-xs sm:text-sm mt-1.5 max-w-2xl leading-relaxed">
+              Evaluated using weight-grouped 5-fold cross-validation on <code className="font-mono text-emerald-300 font-semibold">{RESEARCH_METADATA.clean_samples}</code> clean samples with in-fold outlier cleaning and L2 Ridge regularization.
             </p>
           </div>
 
-          <div className="bg-white border border-emerald-200 p-4 rounded-xl text-center shrink-0 w-full sm:w-auto">
-            <div className="text-xs uppercase tracking-wider text-slate-500 font-semibold">
+          <div className="bg-white/10 backdrop-blur-xs border border-white/15 p-4 rounded-xl text-center shrink-0 w-full sm:w-auto">
+            <div className="text-[11px] uppercase tracking-wider text-emerald-200 font-bold">
               Out-of-fold R²
             </div>
-            <div className="text-3xl font-extrabold font-mono text-emerald-700 mt-0.5">
+            <div className="text-3xl font-extrabold font-mono text-emerald-300 mt-0.5">
               {THESIS_MODELS.primary.r2Percent.toFixed(2)}%
             </div>
-            <div className="text-[11px] text-slate-500 mt-0.5 font-mono">
+            <div className="text-[11px] text-slate-300 mt-0.5 font-mono">
               MAE = {THESIS_MODELS.primary.maeMl.toFixed(4)} mL • RMSE = {THESIS_MODELS.primary.rmseMl.toFixed(4)} mL
             </div>
           </div>
@@ -120,7 +121,7 @@ export const ModelResultsTab: React.FC<ModelResultsTabProps> = ({
               Out-of-fold metrics across all four weight-only regression models.
             </p>
           </div>
-          <span className="text-xs font-mono font-semibold text-slate-500 self-start sm:self-auto">
+          <span className="px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-mono font-bold self-start sm:self-auto">
             Grouped 5-Fold CV
           </span>
         </div>

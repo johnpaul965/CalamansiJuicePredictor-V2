@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { User, Lock, Eye, EyeOff, ShieldCheck, Sprout, AlertCircle, Loader2, Citrus } from 'lucide-react';
+import { User, Lock, Eye, EyeOff, ShieldCheck, Sprout, AlertCircle, Loader2 } from 'lucide-react';
 import { AppUser } from '../types';
 import { getUsers, saveUsers } from '../services/storageService';
 
@@ -123,18 +123,18 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
       <div className="w-full max-w-md">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-md p-7 sm:p-8">
           {/* Logo Mark */}
-          <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center mx-auto mb-3 text-emerald-700">
-            <Citrus className="w-6 h-6" />
+          <div className="w-14 h-14 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center justify-center mx-auto mb-3.5 shadow-2xs text-2xl">
+            🍋
           </div>
 
-          <h1 className="text-xl sm:text-2xl font-bold text-center text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-extrabold text-center text-slate-900 tracking-tight">
             Calamansi Yield Predictor
           </h1>
-          <p className="text-xs font-medium text-center text-emerald-800 mt-1">
+          <p className="text-xs font-semibold text-center text-emerald-700 mt-1">
             Leyte Normal University • Tacloban City Study
           </p>
           <p className="text-xs text-center text-slate-500 mt-0.5 mb-5">
-            Estimate juice yield from total harvest weight
+            Weight-Only Non-Linear Juice Extraction Engine
           </p>
 
           {/* Segmented Auth Control */}

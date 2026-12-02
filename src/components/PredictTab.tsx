@@ -175,32 +175,39 @@ export const PredictTab: React.FC<PredictTabProps> = ({
             </p>
           </div>
 
-          {/* Unit Toggle */}
-          <div className="flex items-center gap-2 self-start sm:self-auto">
-            <span className="text-xs font-semibold text-slate-500">Unit:</span>
-            <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
-              <button
-                type="button"
-                onClick={() => handleUnitToggle('kg')}
-                className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
-                  unit === 'kg'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                kg
-              </button>
-              <button
-                type="button"
-                onClick={() => handleUnitToggle('g')}
-                className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
-                  unit === 'g'
-                    ? 'bg-emerald-700 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                g
-              </button>
+          {/* Direct Weight Input Pill + Unit Toggle */}
+          <div className="flex items-center gap-2.5 flex-wrap self-start sm:self-auto">
+            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-bold">
+              Direct Weight Input
+            </span>
+
+            {/* Unit Toggle */}
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-semibold text-slate-500">Unit:</span>
+              <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200">
+                <button
+                  type="button"
+                  onClick={() => handleUnitToggle('kg')}
+                  className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
+                    unit === 'kg'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  kg
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleUnitToggle('g')}
+                  className={`px-3 py-1 text-xs font-bold rounded-lg transition cursor-pointer ${
+                    unit === 'g'
+                      ? 'bg-emerald-700 text-white shadow-xs'
+                      : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  g
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -302,7 +309,11 @@ export const PredictTab: React.FC<PredictTabProps> = ({
               </p>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2 flex-wrap">
+              <span className="px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[11px] font-bold">
+                {result.isSingleFruit ? 'Single-Sample Formula' : 'Batch Scaling'}
+              </span>
+
               {/* View Toggle */}
               <div className="flex bg-slate-100 p-0.5 rounded-xl border border-slate-200 text-xs">
                 <button
@@ -333,41 +344,42 @@ export const PredictTab: React.FC<PredictTabProps> = ({
 
           {/* Primary Model Output */}
           {activeModelView === 'champion' ? (
-            <div className="bg-emerald-50/70 border border-emerald-200 border-l-4 border-l-emerald-700 rounded-xl p-5 sm:p-6">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-200/80">
+            <div className="bg-gradient-to-br from-slate-900 via-emerald-950 to-teal-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-white/15">
                 <div>
-                  <div className="text-xs font-semibold text-emerald-800 mb-1">
-                    {THESIS_MODELS.primary.name}
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[11px] font-bold mb-2">
+                    <Award className="w-3.5 h-3.5" />
+                    <span>PRIMARY MODEL • {THESIS_MODELS.primary.name.toUpperCase()}</span>
                   </div>
-                  <div className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-slate-900">
+                  <div className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-white">
                     {result.primaryTotalMl.toFixed(2)} mL
                   </div>
-                  <div className="text-sm font-mono text-emerald-800 font-medium mt-1">
+                  <div className="text-sm font-mono text-emerald-300 font-medium mt-1">
                     ~{(result.primaryTotalMl / 1000).toFixed(3)} L pure juice
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:text-right">
-                  <div className="bg-white p-3 rounded-xl border border-emerald-200/80">
-                    <div className="text-[11px] text-slate-500 font-medium">Est. Calamansi</div>
-                    <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">
+                  <div className="bg-white/10 backdrop-blur-xs p-3 rounded-xl border border-white/15">
+                    <div className="text-[11px] text-emerald-200 font-medium">Est. Calamansi</div>
+                    <div className="text-lg font-bold font-mono text-white mt-0.5">
                       {result.isSingleFruit ? '1 calamansi' : `~${result.count} pcs`}
                     </div>
                   </div>
-                  <div className="bg-white p-3 rounded-xl border border-emerald-200/80">
-                    <div className="text-[11px] text-slate-500 font-medium">Extraction Ratio</div>
-                    <div className="text-lg font-bold font-mono text-emerald-700 mt-0.5">
+                  <div className="bg-white/10 backdrop-blur-xs p-3 rounded-xl border border-white/15">
+                    <div className="text-[11px] text-emerald-200 font-medium">Extraction Ratio</div>
+                    <div className="text-lg font-bold font-mono text-emerald-300 mt-0.5">
                       {result.extractionRatioPercent}%
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+              <div className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-300">
                 <span>
-                  5-fold CV: R² = {THESIS_MODELS.primary.r2Percent.toFixed(2)}% • MAE = {THESIS_MODELS.primary.maeMl.toFixed(4)} mL
+                  Grouped 5-fold CV: R² = {THESIS_MODELS.primary.r2Percent.toFixed(2)}% • MAE = {THESIS_MODELS.primary.maeMl.toFixed(4)} mL
                 </span>
-                <span className="font-mono text-slate-500 text-[11px]">
+                <span className="font-mono text-emerald-300 text-[11px]">
                   Weight-only estimate
                 </span>
               </div>
@@ -447,7 +459,7 @@ export const PredictTab: React.FC<PredictTabProps> = ({
           <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3 flex items-center gap-1.5">
               <PackageCheck className="w-4 h-4 text-emerald-700" />
-              <span>Estimated Container Counts</span>
+              <span>Estimated Bottle & Jug Equivalents</span>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-center">
@@ -455,6 +467,7 @@ export const PredictTab: React.FC<PredictTabProps> = ({
                 <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
                   ~{result.bottles330}
                 </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">Small retail bottles</div>
               </div>
 
               <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-center">
@@ -462,6 +475,7 @@ export const PredictTab: React.FC<PredictTabProps> = ({
                 <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
                   ~{result.bottles500}
                 </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">Standard bottles</div>
               </div>
 
               <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-center">
@@ -469,6 +483,7 @@ export const PredictTab: React.FC<PredictTabProps> = ({
                 <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
                   ~{result.bottles1000}
                 </div>
+                <div className="text-[11px] text-slate-400 mt-0.5">Bulk harvest jugs</div>
               </div>
             </div>
           </div>

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Scale, Clock, LogOut, Citrus } from 'lucide-react';
+import { Zap, Clock, LogOut } from 'lucide-react';
 import { AppUser, PredictionLog } from '../types';
 import { PredictTab } from './PredictTab';
 import { HistoryTab } from './HistoryTab';
@@ -31,14 +31,14 @@ export const UserScaffold: React.FC<UserScaffoldProps> = ({
       <header className="bg-emerald-800 text-white shadow-sm sticky top-0 z-30">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-16 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-emerald-900/70 border border-emerald-700/60 flex items-center justify-center text-emerald-100 shrink-0">
-              <Citrus className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-emerald-700/80 border border-emerald-600/80 flex items-center justify-center text-lg shadow-2xs shrink-0">
+              🍋
             </div>
             <div className="min-w-0">
-              <div className="font-bold text-sm sm:text-base leading-tight tracking-tight truncate">
+              <div className="font-extrabold text-sm sm:text-base leading-tight tracking-tight truncate">
                 Calamansi Yield Predictor
               </div>
-              <div className="text-[11px] text-emerald-100/85 font-medium truncate">
+              <div className="text-[11px] text-emerald-200 font-medium truncate">
                 <span className="sm:hidden">Leyte Normal University</span>
                 <span className="hidden sm:inline">Leyte Normal University • Tacloban City Study</span>
               </div>
@@ -46,11 +46,12 @@ export const UserScaffold: React.FC<UserScaffoldProps> = ({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center gap-2 bg-emerald-900/50 py-1.5 px-2.5 rounded-lg border border-emerald-700/50">
-              <span className="text-[11px] sm:text-xs font-semibold text-white max-w-[96px] sm:max-w-none truncate">
+            <div className="flex items-center gap-2 bg-emerald-900/60 py-1.5 px-3 rounded-full border border-emerald-700/60">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-bold text-white max-w-[96px] sm:max-w-none truncate">
                 {currentUser.username}
               </span>
-              <span className="hidden sm:inline text-[10px] font-medium uppercase tracking-wide text-emerald-200 border-l border-emerald-700/70 pl-2">
+              <span className="hidden sm:inline text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-700/80 text-emerald-100">
                 {currentUser.role}
               </span>
             </div>
@@ -80,8 +81,8 @@ export const UserScaffold: React.FC<UserScaffoldProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-900'
             }`}
           >
-            <Scale className="w-4 h-4" />
-            <span>Yield Estimator</span>
+            <Zap className="w-4 h-4" />
+            <span>Predict</span>
           </button>
 
           <button

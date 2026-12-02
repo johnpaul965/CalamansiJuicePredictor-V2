@@ -113,17 +113,16 @@ class _UserScaffoldState extends State<UserScaffold> {
                         width: 36,
                         height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.emerald900.withOpacity(0.7),
-                          borderRadius: BorderRadius.circular(8),
+                          color: AppColors.emerald700.withOpacity(0.8),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(
-                            color: AppColors.emerald700.withOpacity(0.6),
+                            color: AppColors.emerald600.withOpacity(0.8),
                           ),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.eco_outlined,
-                          size: 20,
-                          color: AppColors.emerald100,
+                        child: const Text(
+                          '🍋',
+                          style: TextStyle(fontSize: 18),
                         ),
                       ),
                       SizedBox(width: isCompact ? 10 : 12),
@@ -140,7 +139,7 @@ class _UserScaffoldState extends State<UserScaffold> {
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 16,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w800,
                                   color: Colors.white,
                                   letterSpacing: -0.3,
                                 ),
@@ -158,7 +157,7 @@ class _UserScaffoldState extends State<UserScaffold> {
                                 style: const TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w500,
-                                  color: AppColors.emerald100,
+                                  color: AppColors.emerald200,
                                 ),
                               ),
                             ),
@@ -168,22 +167,31 @@ class _UserScaffoldState extends State<UserScaffold> {
                       const SizedBox(width: 8),
                       Container(
                         constraints: BoxConstraints(
-                          maxWidth: isCompact ? 112 : 185,
+                          maxWidth: isCompact ? 116 : 205,
                         ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
+                          horizontal: 11,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.emerald900.withOpacity(0.55),
-                          borderRadius: BorderRadius.circular(8),
+                          color: AppColors.emerald900.withOpacity(0.6),
+                          borderRadius: BorderRadius.circular(999),
                           border: Border.all(
-                            color: AppColors.emerald700.withOpacity(0.5),
+                            color: AppColors.emerald700.withOpacity(0.6),
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: AppColors.emerald400,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
                             Flexible(
                               child: Text(
                                 widget.currentUser.username,
@@ -191,26 +199,30 @@ class _UserScaffoldState extends State<UserScaffold> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w600,
+                                  fontWeight: FontWeight.w700,
                                   color: Colors.white,
                                 ),
                               ),
                             ),
                             if (!isCompact) ...[
+                              const SizedBox(width: 6),
                               Container(
-                                width: 1,
-                                height: 12,
-                                margin:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                                color: AppColors.emerald700.withOpacity(0.7),
-                              ),
-                              Text(
-                                widget.currentUser.role.toUpperCase(),
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  fontWeight: FontWeight.w600,
-                                  color: AppColors.emerald200,
-                                  letterSpacing: 0.4,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 7,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: AppColors.emerald700.withOpacity(0.8),
+                                  borderRadius: BorderRadius.circular(999),
+                                ),
+                                child: Text(
+                                  widget.currentUser.role.toUpperCase(),
+                                  style: const TextStyle(
+                                    fontSize: 9.5,
+                                    fontWeight: FontWeight.w700,
+                                    color: AppColors.emerald100,
+                                    letterSpacing: 0.5,
+                                  ),
                                 ),
                               ),
                             ],
@@ -276,9 +288,9 @@ class _UserScaffoldState extends State<UserScaffold> {
                       children: [
                         _navTab(
                           id: 'predict',
-                          icon: Icons.scale_outlined,
+                          icon: Icons.bolt,
                           activeIconColor: AppColors.emerald800,
-                          label: 'Yield Estimator',
+                          label: 'Predict',
                         ),
                         const SizedBox(width: 4),
                         _navTab(
@@ -362,7 +374,7 @@ class _UserScaffoldState extends State<UserScaffold> {
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                 decoration: BoxDecoration(
                   color: tagBg,
-                  borderRadius: BorderRadius.circular(5),
+                  borderRadius: BorderRadius.circular(999),
                 ),
                 child: Text(
                   tagText,

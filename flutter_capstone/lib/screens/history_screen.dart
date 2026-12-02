@@ -124,10 +124,10 @@ class _HistoryScreenState extends State<HistoryScreen> {
         title: Row(
           children: [
             Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
+              padding: const EdgeInsets.all(10),
+              decoration: const BoxDecoration(
                 color: AppColors.red50,
-                borderRadius: BorderRadius.circular(10),
+                shape: BoxShape.circle,
               ),
               child: const Icon(
                 Icons.warning_amber_rounded,
@@ -261,7 +261,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'Review or export saved batch yield predictions.',
+                            'Review, search, or export your saved calamansi juice yield predictions.',
                             style: TextStyle(
                               fontSize: 13,
                               color: AppColors.slate500,
@@ -451,7 +451,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                     Text(
                       _searchQuery.isNotEmpty
                           ? 'Try searching with a different batch weight or date keyword.'
-                          : 'Run a calculation from the Yield Estimator tab to see your extraction records logged here.',
+                          : 'Run a calculation from the Predict tab to see your extraction records logged here.',
                       textAlign: TextAlign.center,
                       style: const TextStyle(
                         fontSize: 12.5,
@@ -483,14 +483,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
                               height: 40,
                               decoration: BoxDecoration(
                                 color: AppColors.emerald50,
-                                borderRadius: BorderRadius.circular(10),
+                                borderRadius: BorderRadius.circular(12),
                                 border: Border.all(color: AppColors.emerald200),
                               ),
                               alignment: Alignment.center,
-                              child: const Icon(
-                                Icons.eco_outlined,
-                                size: 20,
-                                color: AppColors.emerald700,
+                              child: const Text(
+                                '🍋',
+                                style: TextStyle(fontSize: 18),
                               ),
                             ),
                             const SizedBox(width: 14),
@@ -512,12 +511,37 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                           color: AppColors.slate900,
                                         ),
                                       ),
-                                      const Text(
-                                        'Poly+ Ridge',
-                                        style: TextStyle(
-                                          fontSize: 11,
-                                          fontWeight: FontWeight.w600,
-                                          color: AppColors.emerald700,
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 3,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: AppColors.emerald50,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          border: Border.all(
+                                            color: AppColors.emerald200,
+                                          ),
+                                        ),
+                                        child: const Row(
+                                          mainAxisSize: MainAxisSize.min,
+                                          children: [
+                                            Icon(
+                                              Icons.workspace_premium,
+                                              size: 12,
+                                              color: AppColors.emerald700,
+                                            ),
+                                            SizedBox(width: 4),
+                                            Text(
+                                              'Poly+ Ridge',
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight: FontWeight.w700,
+                                                color: AppColors.emerald700,
+                                              ),
+                                            ),
+                                          ],
                                         ),
                                       ),
                                     ],

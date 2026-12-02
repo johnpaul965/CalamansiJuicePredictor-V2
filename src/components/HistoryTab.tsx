@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Clock, Search, Trash2, Download, X, Citrus } from 'lucide-react';
+import { Clock, Search, Trash2, Download, X, Award } from 'lucide-react';
 import { AppUser, PredictionLog } from '../types';
 import { ConfirmModal } from './Modals';
 import { exportLogsToCsv } from '../services/storageService';
@@ -47,7 +47,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
               <span>Harvest Prediction History</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Review or export saved batch yield predictions.
+              Review, search, or export your saved calamansi juice yield predictions.
             </p>
           </div>
 
@@ -135,16 +135,17 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
               className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 hover:border-emerald-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="flex items-start gap-3.5">
-                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 text-emerald-700">
-                  <Citrus className="w-5 h-5" />
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 text-lg">
+                  🍋
                 </div>
                 <div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-slate-900 text-sm">
                       {item.weight}
                     </span>
-                    <span className="text-[11px] font-medium text-emerald-700">
-                      Poly+ Ridge
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-[10.5px] font-bold">
+                      <Award className="w-3 h-3" />
+                      <span>Poly+ Ridge</span>
                     </span>
                   </div>
 

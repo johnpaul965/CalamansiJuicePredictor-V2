@@ -1,16 +1,12 @@
 import React, { useState } from 'react';
 import {
-  Shield,
   Users,
   FileSpreadsheet,
-  BarChart3,
+  Microscope,
   LogOut,
   UserPlus,
   Download,
   Trash2,
-  KeyRound,
-  CheckCircle,
-  Ban,
 } from 'lucide-react';
 import { AppUser, PredictionLog, UserRole } from '../types';
 import { ModelResultsTab } from './ModelResultsTab';
@@ -124,22 +120,28 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
       <header className="bg-slate-900 text-white shadow-sm sticky top-0 z-30 border-b border-slate-800">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-16 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 shrink-0">
-              <Shield className="w-5 h-5" />
+            <div className="w-9 h-9 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-lg shadow-2xs shrink-0">
+              🛡️
             </div>
             <div className="min-w-0">
-              <div className="font-bold text-sm sm:text-base leading-tight tracking-tight truncate">
-                Calamansi Yield Predictor
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-extrabold text-sm sm:text-base leading-tight tracking-tight truncate">
+                  Calamansi Yield Predictor
+                </span>
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/30 text-emerald-300 text-[10px] font-extrabold tracking-wider">
+                  ADMIN CONSOLE
+                </span>
               </div>
               <div className="text-[11px] text-slate-300 font-medium truncate">
-                Admin • Leyte Normal University
+                Leyte Normal University • System Administration
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            <div className="flex items-center bg-slate-800 py-1.5 px-2.5 rounded-lg border border-slate-700">
-              <span className="text-[11px] sm:text-xs font-semibold text-slate-200 max-w-[96px] sm:max-w-none truncate">
+            <div className="flex items-center gap-2 bg-slate-800 py-1.5 px-3 rounded-full border border-slate-700">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-bold text-slate-100 max-w-[96px] sm:max-w-none truncate">
                 {currentUser.username}
               </span>
             </div>
@@ -171,7 +173,9 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
           >
             <Users className="w-4 h-4" />
             <span>User Management</span>
-            <span className="text-[11px] font-mono text-slate-500">({users.length})</span>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold">
+              {users.length}
+            </span>
           </button>
 
           <button
@@ -185,7 +189,9 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>Batch Audit Logs</span>
-            <span className="text-[11px] font-mono text-slate-500">({logs.length})</span>
+            <span className="text-[11px] font-mono px-2 py-0.5 rounded-full bg-slate-100 text-slate-600 font-bold">
+              {logs.length}
+            </span>
           </button>
 
           <button
@@ -197,8 +203,8 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-900'
             }`}
           >
-            <BarChart3 className="w-4 h-4 text-emerald-600" />
-            <span>Model Evaluation</span>
+            <Microscope className="w-4 h-4 text-emerald-600" />
+            <span>Research Analytics Portal</span>
           </button>
         </div>
       </nav>
@@ -258,19 +264,23 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
                               {u.username}
                             </span>
                             <span
-                              className={`text-[11px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wide ${
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
                                 isAdmin
                                   ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-                                  : 'bg-slate-100 text-slate-600'
+                                  : 'bg-slate-100 text-slate-600 border border-slate-200'
                               }`}
                             >
                               {u.role}
                             </span>
-                            {isSuspended && (
-                              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">
-                                Suspended
-                              </span>
-                            )}
+                            <span
+                              className={`text-[10px] font-bold px-2.5 py-0.5 rounded-full border ${
+                                isSuspended
+                                  ? 'bg-red-50 text-red-700 border-red-200'
+                                  : 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              }`}
+                            >
+                              {u.status}
+                            </span>
                           </div>
                           <div className="text-[11px] text-slate-400 mt-0.5">
                             Member since {u.joined}

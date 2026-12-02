@@ -731,42 +731,70 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         height: 36,
                         decoration: BoxDecoration(
                           color: AppColors.slate800,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(10),
                           border: Border.all(color: AppColors.slate700),
                         ),
                         alignment: Alignment.center,
-                        child: const Icon(
-                          Icons.shield_outlined,
-                          size: 19,
-                          color: AppColors.emerald400,
+                        child: const Text(
+                          '🛡️',
+                          style: TextStyle(fontSize: 18),
                         ),
                       ),
                       SizedBox(width: isCompact ? 10 : 12),
-                      const Expanded(
+                      Expanded(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                'Calamansi Yield Predictor',
-                                maxLines: 1,
-                                style: TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w700,
-                                  color: Colors.white,
-                                  letterSpacing: -0.3,
+                            Wrap(
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              spacing: 8,
+                              runSpacing: 4,
+                              children: [
+                                const Text(
+                                  'Calamansi Yield Predictor',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    fontSize: 16,
+                                    fontWeight: FontWeight.w800,
+                                    color: Colors.white,
+                                    letterSpacing: -0.3,
+                                  ),
                                 ),
-                              ),
+                                if (!isCompact)
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 2,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: AppColors.emerald500
+                                          .withOpacity(0.2),
+                                      borderRadius: BorderRadius.circular(999),
+                                      border: Border.all(
+                                        color: AppColors.emerald400
+                                            .withOpacity(0.3),
+                                      ),
+                                    ),
+                                    child: const Text(
+                                      'ADMIN CONSOLE',
+                                      style: TextStyle(
+                                        fontSize: 9.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: AppColors.emerald300,
+                                        letterSpacing: 0.6,
+                                      ),
+                                    ),
+                                  ),
+                              ],
                             ),
-                            SizedBox(height: 1),
-                            FittedBox(
+                            const SizedBox(height: 1),
+                            const FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                'Admin • Leyte Normal University',
+                                'Leyte Normal University • System Administration',
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 11,
@@ -781,26 +809,42 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                       const SizedBox(width: 8),
                       Container(
                         constraints: BoxConstraints(
-                          maxWidth: isCompact ? 105 : 160,
+                          maxWidth: isCompact ? 115 : 175,
                         ),
                         padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 6,
+                          horizontal: 11,
+                          vertical: 5,
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.slate800,
-                          borderRadius: BorderRadius.circular(8),
+                          borderRadius: BorderRadius.circular(999),
                           border: Border.all(color: AppColors.slate700),
                         ),
-                        child: Text(
-                          widget.currentUser.username,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontSize: 11.5,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slate100,
-                          ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: AppColors.emerald400,
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Flexible(
+                              child: Text(
+                                widget.currentUser.username,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: AppColors.slate100,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                       const SizedBox(width: 6),
@@ -876,8 +920,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         const SizedBox(width: 6),
                         _adminNavTab(
                           id: 'research',
-                          icon: Icons.bar_chart_rounded,
-                          label: 'Model Evaluation',
+                          icon: Icons.biotech_outlined,
+                          label: 'Research Analytics Portal',
                           iconColor: AppColors.emerald600,
                         ),
                       ],
@@ -950,13 +994,20 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             ),
             if (countBadge != null) ...[
               const SizedBox(width: 6),
-              Text(
-                '($countBadge)',
-                style: const TextStyle(
-                  fontFamily: AppColors.monoFont,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  color: AppColors.slate500,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.slate100,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(
+                  '$countBadge',
+                  style: const TextStyle(
+                    fontFamily: AppColors.monoFont,
+                    fontSize: 10.5,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.slate600,
+                  ),
                 ),
               ),
             ],
@@ -1108,7 +1159,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                       ),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 6,
+                                          horizontal: 8,
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
@@ -1116,48 +1167,53 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                               ? AppColors.emerald50
                                               : AppColors.slate100,
                                           borderRadius:
-                                              BorderRadius.circular(5),
-                                          border: isAdmin
-                                              ? Border.all(
-                                                  color: AppColors.emerald200,
-                                                )
-                                              : null,
+                                              BorderRadius.circular(999),
+                                          border: Border.all(
+                                            color: isAdmin
+                                                ? AppColors.emerald200
+                                                : AppColors.slate200,
+                                          ),
                                         ),
                                         child: Text(
                                           u.role.toUpperCase(),
                                           style: TextStyle(
-                                            fontSize: 10.5,
-                                            fontWeight: FontWeight.w600,
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
                                             color: isAdmin
                                                 ? AppColors.emerald800
                                                 : AppColors.slate600,
-                                            letterSpacing: 0.3,
+                                            letterSpacing: 0.4,
                                           ),
                                         ),
                                       ),
-                                      if (isSuspended)
-                                        Container(
-                                          padding: const EdgeInsets.symmetric(
-                                            horizontal: 6,
-                                            vertical: 2,
-                                          ),
-                                          decoration: BoxDecoration(
-                                            color: AppColors.red50,
-                                            borderRadius:
-                                                BorderRadius.circular(5),
-                                            border: Border.all(
-                                              color: AppColors.red200,
-                                            ),
-                                          ),
-                                          child: const Text(
-                                            'Suspended',
-                                            style: TextStyle(
-                                              fontSize: 10.5,
-                                              fontWeight: FontWeight.w600,
-                                              color: AppColors.red700,
-                                            ),
+                                      Container(
+                                        padding: const EdgeInsets.symmetric(
+                                          horizontal: 8,
+                                          vertical: 2,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: isSuspended
+                                              ? AppColors.red50
+                                              : AppColors.emerald50,
+                                          borderRadius:
+                                              BorderRadius.circular(999),
+                                          border: Border.all(
+                                            color: isSuspended
+                                                ? AppColors.red200
+                                                : AppColors.emerald200,
                                           ),
                                         ),
+                                        child: Text(
+                                          u.status,
+                                          style: TextStyle(
+                                            fontSize: 10,
+                                            fontWeight: FontWeight.w700,
+                                            color: isSuspended
+                                                ? AppColors.red700
+                                                : AppColors.emerald700,
+                                          ),
+                                        ),
+                                      ),
                                     ],
                                   ),
                                   const SizedBox(height: 3),
