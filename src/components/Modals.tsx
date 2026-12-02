@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { X, AlertTriangle, KeyRound, UserPlus, CheckCircle2 } from 'lucide-react';
 import { UserRole } from '../types';
 
@@ -21,6 +21,15 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   onConfirm,
   onCancel,
 }) => {
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onCancel();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onCancel]);
+
   if (!isOpen) return null;
 
   return (
@@ -28,7 +37,7 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
       <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200">
         <div className="flex items-start gap-4">
           <div
-            className={`p-3 rounded-full shrink-0 ${
+            className={`p-3 rounded-xl shrink-0 ${
               confirmVariant === 'danger'
                 ? 'bg-red-50 text-red-600'
                 : 'bg-emerald-50 text-emerald-600'
@@ -82,6 +91,15 @@ export const ResetPasswordModal: React.FC<ResetPasswordModalProps> = ({
 }) => {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 
@@ -170,6 +188,15 @@ export const AddUserModal: React.FC<AddUserModalProps> = ({ isOpen, onClose, onA
   const [password, setPassword] = useState('');
   const [role, setRole] = useState<UserRole>('user');
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
 
   if (!isOpen) return null;
 

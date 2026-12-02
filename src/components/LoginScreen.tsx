@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { User, Lock, Eye, EyeOff, ShieldCheck, Sprout, AlertCircle } from 'lucide-react';
+import React, { useState, useRef, useEffect } from 'react';
+import { User, Lock, Eye, EyeOff, ShieldCheck, Sprout, AlertCircle, Loader2, Citrus } from 'lucide-react';
 import { AppUser } from '../types';
 import { getUsers, saveUsers } from '../services/storageService';
 
@@ -14,9 +14,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [loadingTarget, setLoadingTarget] = useState<'submit' | 'quick-user' | 'quick-admin' | null>(null);
+  const timerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  const completeLogin = (target: 'submit' | 'quick-user' | 'quick-admin', callback: () => void) => {
+    if (timerRef.current !== null) window.clearTimeout(timerRef.current);
+    setLoadingTarget(target);
+    timerRef.current = window.setTimeout(() => {
+      setLoadingTarget(null);
+      callback();
+    }, 260);
+  };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (loadingTarget) return;
     setError(null);
 
     const u = username.trim().toLowerCase();
@@ -56,9 +74,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         joined: new Date().toISOString().split('T')[0],
       };
 
-      users.push(newUser);
-      saveUsers(users);
-      onLoginSuccess(newUser);
+      completeLogin('submit', () => {
+        users.push(newUser);
+        saveUsers(users);
+        onLoginSuccess(newUser);
+      });
     } else {
       const existing = users.find(
         (x) => x.username.toLowerCase() === u && x.password === p
@@ -71,11 +91,14 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
         setError('This account has been suspended by an Administrator.');
         return;
       }
-      onLoginSuccess(existing);
+      completeLogin('submit', () => {
+        onLoginSuccess(existing);
+      });
     }
   };
 
-  const handleQuickFill = (u: string, p: string) => {
+  const handleQuickFill = (u: string, p: string, target: 'quick-user' | 'quick-admin') => {
+    if (loadingTarget) return;
     setIsRegister(false);
     setUsername(u);
     setPassword(p);
@@ -83,7 +106,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     const users = getUsers();
     const existing = users.find((x) => x.username.toLowerCase() === u && x.password === p);
     if (existing) {
-      onLoginSuccess(existing);
+      if (existing.status === 'Suspended') {
+        setError('This account has been suspended by an Administrator.');
+        return;
+      }
+      completeLogin(target, () => {
+        onLoginSuccess(existing);
+      });
+    } else {
+      setError('Demo account not found. Please sign in manually.');
     }
   };
 
@@ -91,19 +122,19 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
     <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
       <div className="w-full max-w-md">
         <div className="bg-white rounded-2xl border border-slate-200/80 shadow-md p-7 sm:p-8">
-          {/* Logo Badge */}
-          <div className="w-14 h-14 bg-emerald-100 rounded-2xl flex items-center justify-center mx-auto mb-3 shadow-inner">
-            <span className="text-3xl select-none leading-none">🍋</span>
+          {/* Logo Mark */}
+          <div className="w-12 h-12 bg-emerald-50 border border-emerald-200 rounded-xl flex items-center justify-center mx-auto mb-3 text-emerald-700">
+            <Citrus className="w-6 h-6" />
           </div>
 
-          <h1 className="text-xl sm:text-2xl font-extrabold text-center text-slate-900 tracking-tight">
+          <h1 className="text-xl sm:text-2xl font-bold text-center text-slate-900 tracking-tight">
             Calamansi Yield Predictor
           </h1>
           <p className="text-xs font-medium text-center text-emerald-800 mt-1">
-            Leyte Normal University • Tacloban City Harvest Study
+            Leyte Normal University • Tacloban City Study
           </p>
           <p className="text-xs text-center text-slate-500 mt-0.5 mb-5">
-            Predict pure juice extraction yield using trained regression algorithms
+            Estimate juice yield from total harvest weight
           </p>
 
           {/* Segmented Auth Control */}
@@ -213,9 +244,17 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
 
             <button
               type="submit"
-              className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold rounded-xl text-sm shadow-sm transition cursor-pointer"
+              disabled={loadingTarget !== null}
+              className="w-full py-2.5 px-4 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 disabled:opacity-75 text-white font-bold rounded-xl text-sm shadow-sm transition flex items-center justify-center gap-2 cursor-pointer disabled:cursor-wait"
             >
-              {isRegister ? 'Create Account & Sign In' : 'Sign In to Predictor'}
+              {loadingTarget === 'submit' ? (
+                <>
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>{isRegister ? 'Creating account...' : 'Signing in...'}</span>
+                </>
+              ) : (
+                <span>{isRegister ? 'Create Account' : 'Sign In'}</span>
+              )}
             </button>
           </form>
 
@@ -255,19 +294,29 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ onLoginSuccess }) => {
           <div className="grid grid-cols-2 gap-2 mt-3">
             <button
               type="button"
-              onClick={() => handleQuickFill('farmer_juan', 'user123')}
-              className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer"
+              disabled={loadingTarget !== null}
+              onClick={() => handleQuickFill('farmer_juan', 'user123', 'quick-user')}
+              className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 disabled:opacity-70 border border-slate-300 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer disabled:cursor-wait"
             >
-              <Sprout className="w-3.5 h-3.5 text-emerald-600" />
-              <span>Quick User</span>
+              {loadingTarget === 'quick-user' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-emerald-600" />
+              ) : (
+                <Sprout className="w-3.5 h-3.5 text-emerald-600" />
+              )}
+              <span>{loadingTarget === 'quick-user' ? 'Signing in...' : 'Quick User'}</span>
             </button>
             <button
               type="button"
-              onClick={() => handleQuickFill('admin', 'admin123')}
-              className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 border border-amber-300 rounded-xl text-xs font-semibold text-amber-900 transition cursor-pointer"
+              disabled={loadingTarget !== null}
+              onClick={() => handleQuickFill('admin', 'admin123', 'quick-admin')}
+              className="flex items-center justify-center gap-1.5 py-2 px-3 bg-white hover:bg-slate-50 disabled:opacity-70 border border-amber-300 rounded-xl text-xs font-semibold text-amber-900 transition cursor-pointer disabled:cursor-wait"
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
-              <span>Quick Admin</span>
+              {loadingTarget === 'quick-admin' ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-amber-600" />
+              ) : (
+                <ShieldCheck className="w-3.5 h-3.5 text-amber-600" />
+              )}
+              <span>{loadingTarget === 'quick-admin' ? 'Signing in...' : 'Quick Admin'}</span>
             </button>
           </div>
         </div>

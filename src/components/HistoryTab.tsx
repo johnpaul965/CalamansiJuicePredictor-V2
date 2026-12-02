@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Clock, Search, Trash2, Award, Calendar, Scale, Download } from 'lucide-react';
+import { Clock, Search, Trash2, Download, X, Citrus } from 'lucide-react';
 import { AppUser, PredictionLog } from '../types';
 import { ConfirmModal } from './Modals';
 import { exportLogsToCsv } from '../services/storageService';
@@ -8,12 +8,14 @@ interface HistoryTabProps {
   currentUser: AppUser;
   logs: PredictionLog[];
   onClearLogs: () => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export const HistoryTab: React.FC<HistoryTabProps> = ({
   currentUser,
   logs,
   onClearLogs,
+  onShowToast,
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [showClearConfirm, setShowClearConfirm] = useState(false);
@@ -40,12 +42,12 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
       <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 sm:p-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <h2 className="text-xl font-extrabold text-slate-900 tracking-tight flex items-center gap-2">
+            <h2 className="text-xl font-bold text-slate-900 tracking-tight flex items-center gap-2">
               <Clock className="w-5 h-5 text-emerald-700" />
               <span>Harvest Prediction History</span>
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Review and audit logged calamansi batch calculations and juice yield outputs
+              Review or export saved batch yield predictions.
             </p>
           </div>
 
@@ -54,7 +56,11 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
               <>
                 <button
                   type="button"
-                  onClick={() => exportLogsToCsv(userLogs)}
+                  onClick={() => {
+                    const recordsToExport = searchQuery ? filteredLogs : userLogs;
+                    exportLogsToCsv(recordsToExport);
+                    onShowToast?.(`Exported ${recordsToExport.length} record(s) to CSV.`);
+                  }}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-semibold transition cursor-pointer shadow-2xs"
                 >
                   <Download className="w-3.5 h-3.5 text-slate-500" />
@@ -76,15 +82,32 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
 
         {/* Search Bar */}
         {userLogs.length > 0 && (
-          <div className="mt-4 relative flex items-center">
-            <Search className="absolute left-3 w-4 h-4 text-slate-400" />
-            <input
-              type="text"
-              placeholder="Search by weight, calamansi count, or date..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition"
-            />
+          <div className="mt-4 space-y-1.5">
+            <div className="relative flex items-center">
+              <Search className="absolute left-3 w-4 h-4 text-slate-400" />
+              <input
+                type="text"
+                placeholder="Search by weight, calamansi count, or date..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                className="w-full pl-9 pr-9 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600 focus:bg-white transition"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-2.5 p-1 text-slate-400 hover:text-slate-600 rounded-md cursor-pointer"
+                  aria-label="Clear search"
+                >
+                  <X className="w-3.5 h-3.5" />
+                </button>
+              )}
+            </div>
+            {searchQuery && (
+              <p className="text-[11px] text-slate-500">
+                Showing {filteredLogs.length} of {userLogs.length} records
+              </p>
+            )}
           </div>
         )}
       </div>
@@ -112,16 +135,16 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
               className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-5 hover:border-emerald-300 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
               <div className="flex items-start gap-3.5">
-                <div className="w-11 h-11 rounded-xl bg-emerald-100 flex items-center justify-center shrink-0 text-xl shadow-inner">
-                  🍋
+                <div className="w-10 h-10 rounded-xl bg-emerald-50 border border-emerald-200 flex items-center justify-center shrink-0 text-emerald-700">
+                  <Citrus className="w-5 h-5" />
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
                     <span className="font-bold text-slate-900 text-sm">
                       {item.weight}
                     </span>
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold">
-                      <Award className="w-2.5 h-2.5" /> Poly+ Ridge
+                    <span className="text-[11px] font-medium text-emerald-700">
+                      Poly+ Ridge
                     </span>
                   </div>
 
@@ -163,6 +186,7 @@ export const HistoryTab: React.FC<HistoryTabProps> = ({
         onConfirm={() => {
           onClearLogs();
           setShowClearConfirm(false);
+          onShowToast?.('Prediction history cleared.');
         }}
         onCancel={() => setShowClearConfirm(false)}
       />

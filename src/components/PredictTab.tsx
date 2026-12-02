@@ -1,10 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Zap,
   RotateCcw,
   Award,
   PackageCheck,
   AlertCircle,
+  Loader2,
 } from 'lucide-react';
 import { AppUser, PredictionLog, PredictionResult } from '../types';
 import {
@@ -17,13 +18,14 @@ interface PredictTabProps {
   currentUser: AppUser;
   logs: PredictionLog[];
   onRefreshLogs: () => void;
+  onShowToast?: (msg: string) => void;
 }
 
 export const PredictTab: React.FC<PredictTabProps> = ({
   currentUser,
   logs,
   onRefreshLogs,
-  onNavigateToDost,
+  onShowToast,
 }) => {
   const [unit, setUnit] = useState<'kg' | 'g'>('kg');
   const [weightValue, setWeightValue] = useState<string>('5');
@@ -32,6 +34,22 @@ export const PredictTab: React.FC<PredictTabProps> = ({
     return runCalculationEngine(5000);
   });
   const [activeModelView, setActiveModelView] = useState<'champion' | 'compare'>('champion');
+  const [isCalculating, setIsCalculating] = useState(false);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+  const [highlightResult, setHighlightResult] = useState(false);
+
+  const resultSectionRef = useRef<HTMLElement | null>(null);
+  const calcTimerRef = useRef<number | null>(null);
+  const highlightTimerRef = useRef<number | null>(null);
+  const refreshTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (calcTimerRef.current !== null) window.clearTimeout(calcTimerRef.current);
+      if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+      if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+    };
+  }, []);
 
   const handleUnitToggle = (newUnit: 'kg' | 'g') => {
     if (newUnit === unit) return;
@@ -47,6 +65,7 @@ export const PredictTab: React.FC<PredictTabProps> = ({
   };
 
   const handleExecute = (customWeight?: number) => {
+    if (isCalculating) return;
     setError(null);
     const rawVal = customWeight !== undefined ? customWeight : parseFloat(weightValue);
 
@@ -56,40 +75,69 @@ export const PredictTab: React.FC<PredictTabProps> = ({
     }
 
     const weightG = unit === 'kg' ? rawVal * 1000 : rawVal;
-    const calc = runCalculationEngine(weightG);
-    setResult(calc);
+    setIsCalculating(true);
 
-    const now = new Date();
-    const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
-      now.getDate()
-    ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(
-      now.getMinutes()
-    ).padStart(2, '0')}`;
+    if (calcTimerRef.current !== null) window.clearTimeout(calcTimerRef.current);
+    calcTimerRef.current = window.setTimeout(() => {
+      const calc = runCalculationEngine(weightG);
+      setResult(calc);
+      setIsCalculating(false);
 
-    const weightDisplay =
-      weightG >= 1000
-        ? `${(weightG / 1000).toFixed(2)} kg (${weightG.toFixed(0)}g)`
-        : `${weightG.toFixed(0)} g`;
+      const now = new Date();
+      const dateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(
+        now.getDate()
+      ).padStart(2, '0')} ${String(now.getHours()).padStart(2, '0')}:${String(
+        now.getMinutes()
+      ).padStart(2, '0')}`;
 
-    const newLog: PredictionLog = {
-      id: `log-${Date.now()}`,
-      date: dateStr,
-      user: currentUser.username,
-      weightG,
-      weight: weightDisplay,
-      count: calc.count,
-      slr: `${calc.slrTotalMl.toFixed(2)} ml`,
-      slrMl: calc.slrTotalMl,
-      poly: `${calc.polyTotalMl.toFixed(2)} ml`,
-      polyMl: calc.polyTotalMl,
-      rbf: `${calc.rbfTotalMl.toFixed(2)} ml`,
-      rbfMl: calc.rbfTotalMl,
-      primary: `${calc.primaryTotalMl.toFixed(2)} ml`,
-      primaryMl: calc.primaryTotalMl,
-    };
+      const weightDisplay =
+        weightG >= 1000
+          ? `${(weightG / 1000).toFixed(2)} kg (${weightG.toFixed(0)}g)`
+          : `${weightG.toFixed(0)} g`;
 
-    addLog(newLog);
+      const newLog: PredictionLog = {
+        id: `log-${Date.now()}`,
+        date: dateStr,
+        user: currentUser.username,
+        weightG,
+        weight: weightDisplay,
+        count: calc.count,
+        slr: `${calc.slrTotalMl.toFixed(2)} ml`,
+        slrMl: calc.slrTotalMl,
+        poly: `${calc.polyTotalMl.toFixed(2)} ml`,
+        polyMl: calc.polyTotalMl,
+        rbf: `${calc.rbfTotalMl.toFixed(2)} ml`,
+        rbfMl: calc.rbfTotalMl,
+        primary: `${calc.primaryTotalMl.toFixed(2)} ml`,
+        primaryMl: calc.primaryTotalMl,
+      };
+
+      addLog(newLog);
+      onRefreshLogs();
+
+      window.requestAnimationFrame(() => {
+        resultSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      setHighlightResult(true);
+      if (highlightTimerRef.current !== null) window.clearTimeout(highlightTimerRef.current);
+      highlightTimerRef.current = window.setTimeout(() => {
+        setHighlightResult(false);
+      }, 1100);
+
+      onShowToast?.(`Forecast ready: ${calc.primaryTotalMl.toFixed(2)} mL (saved to history).`);
+    }, 260);
+  };
+
+  const handleRefresh = () => {
+    if (isRefreshing) return;
+    setIsRefreshing(true);
     onRefreshLogs();
+    onShowToast?.('Harvest records updated.');
+    if (refreshTimerRef.current !== null) window.clearTimeout(refreshTimerRef.current);
+    refreshTimerRef.current = window.setTimeout(() => {
+      setIsRefreshing(false);
+    }, 350);
   };
 
   const quickPresets =
@@ -119,14 +167,11 @@ export const PredictTab: React.FC<PredictTabProps> = ({
       <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-7">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
           <div>
-            <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-              <span>Calamansi Batch Yield Estimator</span>
-              <span className="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800">
-                Direct Weight Input
-              </span>
+            <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+              Calamansi Batch Yield Estimator
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-              Enter total harvested batch weight. Pure juice projection is calculated automatically without manual size sorting.
+              Enter total batch weight to estimate extracted juice yield.
             </p>
           </div>
 
@@ -192,11 +237,12 @@ export const PredictTab: React.FC<PredictTabProps> = ({
               <button
                 key={p.label}
                 type="button"
+                disabled={isCalculating}
                 onClick={() => {
                   setWeightValue(String(p.val));
                   handleExecute(p.val);
                 }}
-                className="px-3.5 py-1.5 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer"
+                className="px-3.5 py-1.5 bg-slate-100 hover:bg-emerald-50 hover:text-emerald-800 hover:border-emerald-300 disabled:opacity-60 border border-slate-200 rounded-xl text-xs font-semibold text-slate-700 transition cursor-pointer"
               >
                 {p.label}
               </button>
@@ -214,11 +260,21 @@ export const PredictTab: React.FC<PredictTabProps> = ({
           <div className="pt-2">
             <button
               type="button"
+              disabled={isCalculating}
               onClick={() => handleExecute()}
-              className="w-full py-3.5 px-6 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 text-white font-bold rounded-2xl text-base shadow-sm hover:shadow transition flex items-center justify-center gap-2 cursor-pointer"
+              className="w-full py-3.5 px-6 bg-emerald-700 hover:bg-emerald-800 active:bg-emerald-900 disabled:opacity-80 text-white font-bold rounded-2xl text-base shadow-sm hover:shadow transition flex items-center justify-center gap-2 cursor-pointer disabled:cursor-wait"
             >
-              <Zap className="w-5 h-5 text-amber-300 fill-amber-300" />
-              <span>Calculate Batch Forecast</span>
+              {isCalculating ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin text-amber-300" />
+                  <span>Calculating yield...</span>
+                </>
+              ) : (
+                <>
+                  <Zap className="w-5 h-5 text-amber-300 fill-amber-300" />
+                  <span>Calculate Batch Forecast</span>
+                </>
+              )}
             </button>
           </div>
         </div>
@@ -226,21 +282,23 @@ export const PredictTab: React.FC<PredictTabProps> = ({
 
       {/* 2. RESULTS & COMMERCIAL FORECAST */}
       {result && (
-        <section className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-7 space-y-6">
+        <section
+          ref={resultSectionRef}
+          className={`bg-white rounded-2xl border shadow-xs p-6 sm:p-7 space-y-6 transition-all duration-300 ${
+            highlightResult
+              ? 'border-emerald-500 ring-2 ring-emerald-500/30'
+              : 'border-slate-200/90'
+          }`}
+        >
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-slate-100">
             <div>
-              <h2 className="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight flex flex-wrap items-center gap-2">
-                <span>Forecast Summary</span>
-                <span className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200">
-                  {result.isSingleFruit
-                    ? `Single-Sample Formula (W = ${result.repWeight} g)`
-                    : `Batch Scaling (Mean = ${result.repWeight.toFixed(2)} g/fruit)`}
-                </span>
+              <h2 className="text-lg sm:text-xl font-bold text-slate-900 tracking-tight">
+                Forecast Summary
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
                 {result.isSingleFruit
-                  ? `Direct per-sample regression output evaluated at W = ${result.repWeight} g:`
-                  : 'Calibrated extraction metrics based on empirical calamansi density:'}
+                  ? `Single-sample evaluation at W = ${result.repWeight} g`
+                  : `Batch scaling using ${result.repWeight.toFixed(2)} g mean fruit weight`}
               </p>
             </div>
 
@@ -252,7 +310,7 @@ export const PredictTab: React.FC<PredictTabProps> = ({
                   onClick={() => setActiveModelView('champion')}
                   className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                     activeModelView === 'champion'
-                      ? 'bg-white text-emerald-850 shadow-xs text-emerald-800'
+                      ? 'bg-white shadow-xs text-emerald-800'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -263,7 +321,7 @@ export const PredictTab: React.FC<PredictTabProps> = ({
                   onClick={() => setActiveModelView('compare')}
                   className={`px-2.5 py-1 rounded-lg font-bold transition cursor-pointer ${
                     activeModelView === 'compare'
-                      ? 'bg-white text-emerald-850 shadow-xs text-emerald-800'
+                      ? 'bg-white shadow-xs text-emerald-800'
                       : 'text-slate-600 hover:text-slate-900'
                   }`}
                 >
@@ -273,45 +331,44 @@ export const PredictTab: React.FC<PredictTabProps> = ({
             </div>
           </div>
 
-          {/* Primary Champion Highlight */}
+          {/* Primary Model Output */}
           {activeModelView === 'champion' ? (
-            <div className="bg-gradient-to-br from-emerald-800 via-emerald-900 to-slate-900 text-white rounded-2xl p-6 sm:p-7 shadow-sm">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-700/60">
+            <div className="bg-emerald-50/70 border border-emerald-200 border-l-4 border-l-emerald-700 rounded-xl p-5 sm:p-6">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-emerald-200/80">
                 <div>
-                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/30 text-emerald-200 text-[11px] font-bold uppercase tracking-wider mb-2">
-                    <Award className="w-3 h-3 text-amber-300" />
-                    <span>{THESIS_MODELS.primary.name}</span>
+                  <div className="text-xs font-semibold text-emerald-800 mb-1">
+                    {THESIS_MODELS.primary.name}
                   </div>
-                  <div className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-white">
+                  <div className="text-3xl sm:text-4xl font-extrabold font-mono tracking-tight text-slate-900">
                     {result.primaryTotalMl.toFixed(2)} mL
                   </div>
-                  <div className="text-sm font-mono text-emerald-200 font-medium mt-1">
-                    ~{(result.primaryTotalMl / 1000).toFixed(3)} Liters Pure Juice
+                  <div className="text-sm font-mono text-emerald-800 font-medium mt-1">
+                    ~{(result.primaryTotalMl / 1000).toFixed(3)} L pure juice
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-3 sm:text-right">
-                  <div className="bg-emerald-950/50 p-3 rounded-xl border border-emerald-700/50">
-                    <div className="text-[11px] text-emerald-300">Estimated Calamansi</div>
-                    <div className="text-lg font-bold font-mono text-white mt-0.5">
-                      {result.isSingleFruit ? '1 calamansi' : `~${result.count} calamansi`}
+                  <div className="bg-white p-3 rounded-xl border border-emerald-200/80">
+                    <div className="text-[11px] text-slate-500 font-medium">Est. Calamansi</div>
+                    <div className="text-lg font-bold font-mono text-slate-900 mt-0.5">
+                      {result.isSingleFruit ? '1 calamansi' : `~${result.count} pcs`}
                     </div>
                   </div>
-                  <div className="bg-emerald-950/50 p-3 rounded-xl border border-emerald-700/50">
-                    <div className="text-[11px] text-emerald-300">Extraction Ratio</div>
-                    <div className="text-lg font-bold font-mono text-emerald-300 mt-0.5">
+                  <div className="bg-white p-3 rounded-xl border border-emerald-200/80">
+                    <div className="text-[11px] text-slate-500 font-medium">Extraction Ratio</div>
+                    <div className="text-lg font-bold font-mono text-emerald-700 mt-0.5">
                       {result.extractionRatioPercent}%
                     </div>
                   </div>
                 </div>
               </div>
 
-              <div className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200">
+              <div className="pt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
                 <span>
-                  Grouped 5-fold CV: R² = {THESIS_MODELS.primary.r2Percent.toFixed(2)}% • MAE = {THESIS_MODELS.primary.maeMl.toFixed(4)} mL
+                  5-fold CV: R² = {THESIS_MODELS.primary.r2Percent.toFixed(2)}% • MAE = {THESIS_MODELS.primary.maeMl.toFixed(4)} mL
                 </span>
-                <span className="font-mono text-emerald-300 text-[11px]">
-                  Weight-only, out-of-fold estimate
+                <span className="font-mono text-slate-500 text-[11px]">
+                  Weight-only estimate
                 </span>
               </div>
             </div>
@@ -386,11 +443,11 @@ export const PredictTab: React.FC<PredictTabProps> = ({
             </div>
           )}
 
-          {/* Commercial Packaging Yields */}
-          <div className="bg-slate-50 border border-slate-200/90 rounded-2xl p-5">
+          {/* Container Equivalent Estimates */}
+          <div className="bg-slate-50 border border-slate-200/90 rounded-xl p-5">
             <h4 className="text-xs font-bold uppercase tracking-wider text-slate-700 mb-3 flex items-center gap-1.5">
               <PackageCheck className="w-4 h-4 text-emerald-700" />
-              <span>Commercial Bottling & Inventory Yields</span>
+              <span>Estimated Container Counts</span>
             </h4>
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-center">
@@ -398,7 +455,6 @@ export const PredictTab: React.FC<PredictTabProps> = ({
                 <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
                   ~{result.bottles330}
                 </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">Ready-to-drink size</div>
               </div>
 
               <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-center">
@@ -406,15 +462,13 @@ export const PredictTab: React.FC<PredictTabProps> = ({
                 <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
                   ~{result.bottles500}
                 </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">Retail concentrate format</div>
               </div>
 
               <div className="bg-white p-3.5 rounded-xl border border-slate-200 text-center">
-                <div className="text-xs text-slate-500 font-medium">1.0 Liter Commercial Jugs</div>
+                <div className="text-xs text-slate-500 font-medium">1.0 L Jugs</div>
                 <div className="text-xl font-bold font-mono text-emerald-700 mt-1">
                   ~{result.bottles1000}
                 </div>
-                <div className="text-[11px] text-slate-400 mt-0.5">Pure juice catering volume</div>
               </div>
             </div>
           </div>
@@ -434,11 +488,11 @@ export const PredictTab: React.FC<PredictTabProps> = ({
           </div>
           <button
             type="button"
-            onClick={onRefreshLogs}
+            onClick={handleRefresh}
             className="p-2 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition cursor-pointer"
             title="Refresh records"
           >
-            <RotateCcw className="w-4 h-4" />
+            <RotateCcw className={`w-4 h-4 ${isRefreshing ? 'animate-spin text-emerald-700' : ''}`} />
           </button>
         </div>
 

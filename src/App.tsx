@@ -105,6 +105,7 @@ export const App: React.FC = () => {
           onRefreshLogs={handleRefreshLogs}
           onClearLogs={handleClearLogs}
           onSignOut={handleSignOut}
+          onShowToast={showToast}
         />
       )}
 

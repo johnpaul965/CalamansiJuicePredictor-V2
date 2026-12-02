@@ -45,6 +45,7 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
   const [resetTargetUser, setResetTargetUser] = useState<string | null>(null);
   const [deleteTargetUser, setDeleteTargetUser] = useState<string | null>(null);
   const [showClearLogsConfirm, setShowClearLogsConfirm] = useState(false);
+  const [showSignOutConfirm, setShowSignOutConfirm] = useState(false);
 
   // User Actions
   const handleToggleStatus = (targetUsername: string) => {
@@ -123,38 +124,34 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
       <header className="bg-slate-900 text-white shadow-sm sticky top-0 z-30 border-b border-slate-800">
         <div className="max-w-6xl mx-auto px-3.5 sm:px-6 min-h-16 py-2.5 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
-            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-lg sm:text-xl shadow-inner select-none shrink-0">
-              🛡️
+            <div className="w-9 h-9 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center text-emerald-400 shrink-0">
+              <Shield className="w-5 h-5" />
             </div>
             <div className="min-w-0">
-              <div className="font-extrabold text-sm sm:text-lg leading-tight tracking-tight flex flex-wrap items-center gap-1.5 sm:gap-2">
-                <span className="truncate">Calamansi Yield Predictor</span>
-                <span className="hidden sm:inline-block text-[10px] bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 font-bold px-2 py-0.5 rounded-full uppercase tracking-wider">
-                  Admin Console
-                </span>
+              <div className="font-bold text-sm sm:text-base leading-tight tracking-tight truncate">
+                Calamansi Yield Predictor
               </div>
-              <div className="text-[11px] text-emerald-300 sm:text-slate-300 font-medium truncate">
-                <span className="sm:hidden">Admin Console • Leyte Normal University</span>
-                <span className="hidden sm:inline">Leyte Normal University • Tacloban City Study</span>
+              <div className="text-[11px] text-slate-300 font-medium truncate">
+                Admin • Leyte Normal University
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 sm:gap-3 shrink-0">
-            <div className="flex items-center gap-1.5 sm:gap-2 bg-slate-800 py-1 px-2.5 sm:py-1.5 sm:px-3 rounded-full border border-slate-700">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-              <span className="text-[11px] sm:text-xs font-semibold text-slate-200 max-w-[84px] sm:max-w-none truncate">
+          <div className="flex items-center gap-2 shrink-0">
+            <div className="flex items-center bg-slate-800 py-1.5 px-2.5 rounded-lg border border-slate-700">
+              <span className="text-[11px] sm:text-xs font-semibold text-slate-200 max-w-[96px] sm:max-w-none truncate">
                 {currentUser.username}
               </span>
             </div>
 
             <button
               type="button"
-              onClick={onSignOut}
-              className="p-2 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer shrink-0"
+              onClick={() => setShowSignOutConfirm(true)}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 text-slate-300 hover:text-white hover:bg-slate-800 rounded-xl transition cursor-pointer shrink-0 text-xs font-semibold"
               title="Sign Out"
             >
               <LogOut className="w-4 h-4" />
+              <span className="hidden sm:inline">Sign Out</span>
             </button>
           </div>
         </div>
@@ -174,9 +171,7 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
           >
             <Users className="w-4 h-4" />
             <span>User Management</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 bg-slate-100 rounded-full text-slate-600">
-              {users.length}
-            </span>
+            <span className="text-[11px] font-mono text-slate-500">({users.length})</span>
           </button>
 
           <button
@@ -190,9 +185,7 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
           >
             <FileSpreadsheet className="w-4 h-4" />
             <span>Batch Audit Logs</span>
-            <span className="text-[10px] font-mono px-1.5 py-0.2 bg-slate-100 rounded-full text-slate-600">
-              {logs.length}
-            </span>
+            <span className="text-[11px] font-mono text-slate-500">({logs.length})</span>
           </button>
 
           <button
@@ -204,8 +197,8 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
                 : 'border-transparent text-slate-500 hover:text-slate-900'
             }`}
           >
-            <Shield className="w-4 h-4 text-emerald-600" />
-            <span>Research Analytics Portal</span>
+            <BarChart3 className="w-4 h-4 text-emerald-600" />
+            <span>Model Evaluation</span>
           </button>
         </div>
       </nav>
@@ -218,11 +211,11 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-7">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
                 <div>
-                  <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
-                    User Accounts & Access Control
+                  <h2 className="text-xl font-bold text-slate-900 tracking-tight">
+                    User Accounts
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Manage system credentials, activation status, and role permissions
+                    Manage user accounts, roles, and access status
                   </p>
                 </div>
 
@@ -260,28 +253,24 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
                           {u.username.slice(0, 2).toUpperCase()}
                         </div>
                         <div>
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 flex-wrap">
                             <span className="font-bold text-slate-900 text-sm">
                               {u.username}
                             </span>
                             <span
-                              className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full uppercase tracking-wider ${
+                              className={`text-[11px] font-semibold px-1.5 py-0.5 rounded uppercase tracking-wide ${
                                 isAdmin
-                                  ? 'bg-emerald-100 text-emerald-800'
+                                  ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
                                   : 'bg-slate-100 text-slate-600'
                               }`}
                             >
                               {u.role}
                             </span>
-                            <span
-                              className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                isSuspended
-                                  ? 'bg-red-100 text-red-700'
-                                  : 'bg-emerald-50 text-emerald-700'
-                              }`}
-                            >
-                              {u.status}
-                            </span>
+                            {isSuspended && (
+                              <span className="text-[11px] font-semibold px-1.5 py-0.5 rounded bg-red-50 text-red-700 border border-red-200">
+                                Suspended
+                              </span>
+                            )}
                           </div>
                           <div className="text-[11px] text-slate-400 mt-0.5">
                             Member since {u.joined}
@@ -351,18 +340,25 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
             <div className="bg-white rounded-2xl border border-slate-200/90 shadow-xs p-6 sm:p-7">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-5 border-b border-slate-100">
                 <div>
-                  <h2 className="text-xl font-extrabold text-slate-900 tracking-tight">
+                  <h2 className="text-xl font-bold text-slate-900 tracking-tight">
                     Batch Prediction Audit Logs
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-                    Central audit trail of all batch calculations recorded across field user sessions
+                    Recorded batch predictions across all user accounts
                   </p>
                 </div>
 
                 <div className="flex items-center gap-2 self-start sm:self-auto">
                   <button
                     type="button"
-                    onClick={() => exportLogsToCsv(logs)}
+                    onClick={() => {
+                      if (logs.length === 0) {
+                        onShowToast('No audit logs to export.');
+                        return;
+                      }
+                      exportLogsToCsv(logs);
+                      onShowToast(`Exported ${logs.length} audit log(s) to CSV.`);
+                    }}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-emerald-700 hover:bg-emerald-800 text-white font-semibold rounded-xl text-xs transition shadow-xs cursor-pointer"
                   >
                     <Download className="w-4 h-4" />
@@ -437,7 +433,7 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
 
         {/* Tab 3: Isolated Research Analytics Portal */}
         {activeTab === 'research' && (
-          <ModelResultsTab />
+          <ModelResultsTab onShowToast={onShowToast} />
         )}
       </main>
 
@@ -475,6 +471,19 @@ export const AdminScaffold: React.FC<AdminScaffoldProps> = ({
           onShowToast('All audit logs cleared.');
         }}
         onCancel={() => setShowClearLogsConfirm(false)}
+      />
+
+      <ConfirmModal
+        isOpen={showSignOutConfirm}
+        title="Sign Out of Admin Console?"
+        message="Are you sure you want to sign out of your administrator session?"
+        confirmLabel="Sign Out"
+        confirmVariant="primary"
+        onConfirm={() => {
+          setShowSignOutConfirm(false);
+          onSignOut();
+        }}
+        onCancel={() => setShowSignOutConfirm(false)}
       />
     </div>
   );
