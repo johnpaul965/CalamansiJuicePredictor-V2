@@ -29,6 +29,63 @@ class UserScaffold extends StatefulWidget {
 class _UserScaffoldState extends State<UserScaffold> {
   String _activeTab = 'predict'; // 'predict' | 'history'
 
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Sign Out of Session?',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColors.slate900,
+          ),
+        ),
+        content: const Text(
+          'Are you sure you want to sign out of your account?',
+          style: TextStyle(fontSize: 13.5, color: AppColors.slate600),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            style: TextButton.styleFrom(
+              backgroundColor: AppColors.slate100,
+              foregroundColor: AppColors.slate700,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.emerald700,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Sign Out',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      widget.onSignOut();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final screenWidth = MediaQuery.sizeOf(context).width;
@@ -53,16 +110,20 @@ class _UserScaffoldState extends State<UserScaffold> {
                   child: Row(
                     children: [
                       Container(
-                        width: isCompact ? 36 : 40,
-                        height: isCompact ? 36 : 40,
+                        width: 36,
+                        height: 36,
                         decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.14),
-                          borderRadius: BorderRadius.circular(11),
+                          color: AppColors.emerald900.withOpacity(0.7),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: AppColors.emerald700.withOpacity(0.6),
+                          ),
                         ),
                         alignment: Alignment.center,
-                        child: Text(
-                          '🍋',
-                          style: TextStyle(fontSize: isCompact ? 19 : 22),
+                        child: const Icon(
+                          Icons.eco_outlined,
+                          size: 20,
+                          color: AppColors.emerald100,
                         ),
                       ),
                       SizedBox(width: isCompact ? 10 : 12),
@@ -79,7 +140,7 @@ class _UserScaffoldState extends State<UserScaffold> {
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 16,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                   color: Colors.white,
                                   letterSpacing: -0.3,
                                 ),
@@ -107,54 +168,22 @@ class _UserScaffoldState extends State<UserScaffold> {
                       const SizedBox(width: 8),
                       Container(
                         constraints: BoxConstraints(
-                          maxWidth: isCompact ? 118 : 180,
+                          maxWidth: isCompact ? 112 : 185,
                         ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isCompact ? 9 : 10,
-                          vertical: 5,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
                         ),
                         decoration: BoxDecoration(
-                          color: AppColors.emerald900.withOpacity(0.7),
-                          borderRadius: BorderRadius.circular(999),
+                          color: AppColors.emerald900.withOpacity(0.55),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(
-                            color: AppColors.emerald700.withOpacity(0.7),
+                            color: AppColors.emerald700.withOpacity(0.5),
                           ),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
-                            if (!isCompact) ...[
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 7,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: AppColors.emerald500,
-                                  borderRadius: BorderRadius.circular(999),
-                                ),
-                                child: Text(
-                                  widget.currentUser.role.toUpperCase(),
-                                  style: const TextStyle(
-                                    fontSize: 9.5,
-                                    fontWeight: FontWeight.w900,
-                                    color: AppColors.emerald950,
-                                    letterSpacing: 0.4,
-                                  ),
-                                ),
-                              ),
-                              const SizedBox(width: 7),
-                            ] else ...[
-                              Container(
-                                width: 7,
-                                height: 7,
-                                decoration: const BoxDecoration(
-                                  color: AppColors.emerald400,
-                                  shape: BoxShape.circle,
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                            ],
                             Flexible(
                               child: Text(
                                 widget.currentUser.username,
@@ -162,28 +191,62 @@ class _UserScaffoldState extends State<UserScaffold> {
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
+                                  fontWeight: FontWeight.w600,
                                   color: Colors.white,
                                 ),
                               ),
                             ),
+                            if (!isCompact) ...[
+                              Container(
+                                width: 1,
+                                height: 12,
+                                margin:
+                                    const EdgeInsets.symmetric(horizontal: 8),
+                                color: AppColors.emerald700.withOpacity(0.7),
+                              ),
+                              Text(
+                                widget.currentUser.role.toUpperCase(),
+                                style: const TextStyle(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.emerald200,
+                                  letterSpacing: 0.4,
+                                ),
+                              ),
+                            ],
                           ],
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      IconButton(
-                        onPressed: widget.onSignOut,
-                        tooltip: 'Sign Out',
-                        visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints(
-                          minWidth: 36,
-                          minHeight: 36,
-                        ),
-                        padding: const EdgeInsets.all(6),
-                        icon: const Icon(
-                          Icons.logout_rounded,
-                          size: 19,
-                          color: AppColors.emerald100,
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: _confirmSignOut,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.logout_rounded,
+                                size: 17,
+                                color: AppColors.emerald100,
+                              ),
+                              if (!isCompact) ...[
+                                const SizedBox(width: 5),
+                                const Text(
+                                  'Sign Out',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.emerald100,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -213,8 +276,8 @@ class _UserScaffoldState extends State<UserScaffold> {
                       children: [
                         _navTab(
                           id: 'predict',
-                          icon: Icons.bolt,
-                          activeIconColor: AppColors.amber500,
+                          icon: Icons.scale_outlined,
+                          activeIconColor: AppColors.emerald800,
                           label: 'Yield Estimator',
                         ),
                         const SizedBox(width: 4),
@@ -332,6 +395,7 @@ class _UserScaffoldState extends State<UserScaffold> {
           currentUser: widget.currentUser,
           logs: widget.logs,
           onRefreshLogs: widget.onRefreshLogs,
+          onShowToast: widget.onShowToast,
         );
     }
   }

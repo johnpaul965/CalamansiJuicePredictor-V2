@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/prediction_result.dart';
 import '../services/prediction_service.dart';
@@ -8,34 +9,54 @@ class PredictScreen extends StatefulWidget {
   final AppUser currentUser;
   final List<PredictionLog> logs;
   final VoidCallback onRefreshLogs;
+  final ValueChanged<String>? onShowToast;
 
   const PredictScreen({
     super.key,
     required this.currentUser,
     required this.logs,
     required this.onRefreshLogs,
+    this.onShowToast,
   });
 
   @override
   State<PredictScreen> createState() => _PredictScreenState();
 }
 
-class _PredictScreenState extends State<PredictScreen> {
+class _PredictScreenState extends State<PredictScreen>
+    with SingleTickerProviderStateMixin {
   String _unit = 'kg'; // 'kg' | 'g'
   final TextEditingController _weightController =
       TextEditingController(text: '5');
   String? _error;
   PredictionResult? _result;
   String _activeModelView = 'primary'; // 'primary' | 'compare'
+  bool _isCalculating = false;
+  bool _isRefreshing = false;
+  bool _highlightResult = false;
+
+  final GlobalKey _resultKey = GlobalKey();
+  Timer? _calcTimer;
+  Timer? _highlightTimer;
+  Timer? _refreshTimer;
+  late final AnimationController _refreshSpinController;
 
   @override
   void initState() {
     super.initState();
     _result = PredictionService.runCalculationEngine(5000);
+    _refreshSpinController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 350),
+    );
   }
 
   @override
   void dispose() {
+    _calcTimer?.cancel();
+    _highlightTimer?.cancel();
+    _refreshTimer?.cancel();
+    _refreshSpinController.dispose();
     _weightController.dispose();
     super.dispose();
   }
@@ -57,6 +78,7 @@ class _PredictScreenState extends State<PredictScreen> {
   }
 
   Future<void> _handleExecute({double? customWeight}) async {
+    if (_isCalculating) return;
     setState(() {
       _error = null;
     });
@@ -72,40 +94,89 @@ class _PredictScreenState extends State<PredictScreen> {
     }
 
     final weightG = _unit == 'kg' ? rawVal * 1000.0 : rawVal;
-    final calc = PredictionService.runCalculationEngine(weightG);
-
     setState(() {
-      _result = calc;
+      _isCalculating = true;
     });
 
-    final now = DateTime.now();
-    final dateStr =
-        '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
-        '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
+    _calcTimer?.cancel();
+    _calcTimer = Timer(const Duration(milliseconds: 260), () async {
+      if (!mounted) return;
+      final calc = PredictionService.runCalculationEngine(weightG);
 
-    final weightDisplay = weightG >= 1000
-        ? '${(weightG / 1000).toStringAsFixed(2)} kg (${weightG.toStringAsFixed(0)}g)'
-        : '${weightG.toStringAsFixed(0)} g';
+      setState(() {
+        _result = calc;
+        _isCalculating = false;
+        _highlightResult = true;
+      });
 
-    final newLog = PredictionLog(
-      id: 'log-${now.millisecondsSinceEpoch}',
-      date: dateStr,
-      user: widget.currentUser.username,
-      weightG: weightG,
-      weight: weightDisplay,
-      count: calc.count,
-      slr: '${calc.slrTotalMl.toStringAsFixed(2)} ml',
-      poly: '${calc.polyTotalMl.toStringAsFixed(2)} ml',
-      rbf: '${calc.rbfTotalMl.toStringAsFixed(2)} ml',
-      primary: '${calc.primaryTotalMl.toStringAsFixed(2)} ml',
-      slrMl: calc.slrTotalMl,
-      polyMl: calc.polyTotalMl,
-      rbfMl: calc.rbfTotalMl,
-      primaryMl: calc.primaryTotalMl,
-    );
+      final now = DateTime.now();
+      final dateStr =
+          '${now.year}-${now.month.toString().padLeft(2, '0')}-${now.day.toString().padLeft(2, '0')} '
+          '${now.hour.toString().padLeft(2, '0')}:${now.minute.toString().padLeft(2, '0')}';
 
-    await StorageService.addLog(newLog);
+      final weightDisplay = weightG >= 1000
+          ? '${(weightG / 1000).toStringAsFixed(2)} kg (${weightG.toStringAsFixed(0)}g)'
+          : '${weightG.toStringAsFixed(0)} g';
+
+      final newLog = PredictionLog(
+        id: 'log-${now.millisecondsSinceEpoch}',
+        date: dateStr,
+        user: widget.currentUser.username,
+        weightG: weightG,
+        weight: weightDisplay,
+        count: calc.count,
+        slr: '${calc.slrTotalMl.toStringAsFixed(2)} ml',
+        poly: '${calc.polyTotalMl.toStringAsFixed(2)} ml',
+        rbf: '${calc.rbfTotalMl.toStringAsFixed(2)} ml',
+        primary: '${calc.primaryTotalMl.toStringAsFixed(2)} ml',
+        slrMl: calc.slrTotalMl,
+        polyMl: calc.polyTotalMl,
+        rbfMl: calc.rbfTotalMl,
+        primaryMl: calc.primaryTotalMl,
+      );
+
+      await StorageService.addLog(newLog);
+      if (!mounted) return;
+      widget.onRefreshLogs();
+
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted) return;
+        final ctx = _resultKey.currentContext;
+        if (ctx != null) {
+          Scrollable.ensureVisible(
+            ctx,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOut,
+            alignment: 0.08,
+          );
+        }
+      });
+
+      _highlightTimer?.cancel();
+      _highlightTimer = Timer(const Duration(milliseconds: 1100), () {
+        if (mounted) {
+          setState(() => _highlightResult = false);
+        }
+      });
+
+      widget.onShowToast?.call(
+        'Forecast ready: ${calc.primaryTotalMl.toStringAsFixed(2)} mL (saved to history).',
+      );
+    });
+  }
+
+  void _handleRefresh() {
+    if (_isRefreshing) return;
+    setState(() => _isRefreshing = true);
+    _refreshSpinController.forward(from: 0);
     widget.onRefreshLogs();
+    widget.onShowToast?.call('Harvest records updated.');
+    _refreshTimer?.cancel();
+    _refreshTimer = Timer(const Duration(milliseconds: 350), () {
+      if (mounted) {
+        setState(() => _isRefreshing = false);
+      }
+    });
   }
 
   @override
@@ -156,46 +227,21 @@ class _PredictScreenState extends State<PredictScreen> {
                 runSpacing: 12,
                 spacing: 12,
                 children: [
-                  Column(
+                  const Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 8,
-                        runSpacing: 6,
-                        children: [
-                          const Text(
-                            'Calamansi Batch Yield Estimator',
-                            style: TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.slate900,
-                              letterSpacing: -0.3,
-                            ),
-                          ),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 10,
-                              vertical: 3,
-                            ),
-                            decoration: BoxDecoration(
-                              color: AppColors.emerald100,
-                              borderRadius: BorderRadius.circular(999),
-                            ),
-                            child: const Text(
-                              'Direct Weight Input',
-                              style: TextStyle(
-                                fontSize: 11,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.emerald800,
-                              ),
-                            ),
-                          ),
-                        ],
+                      Text(
+                        'Calamansi Batch Yield Estimator',
+                        style: TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.slate900,
+                          letterSpacing: -0.3,
+                        ),
                       ),
-                      const SizedBox(height: 4),
-                      const Text(
-                        'Enter total harvested batch weight. Pure juice projection is calculated automatically without manual size sorting.',
+                      SizedBox(height: 4),
+                      Text(
+                        'Enter total batch weight to estimate extracted juice yield.',
                         style: TextStyle(
                           fontSize: 13,
                           color: AppColors.slate500,
@@ -342,29 +388,34 @@ class _PredictScreenState extends State<PredictScreen> {
                     final val = p['val'] as double;
                     return InkWell(
                       borderRadius: BorderRadius.circular(12),
-                      onTap: () {
-                        final formatted = val == val.roundToDouble()
-                            ? val.toInt().toString()
-                            : val.toString();
-                        _weightController.text = formatted;
-                        _handleExecute(customWeight: val);
-                      },
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.slate100,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(color: AppColors.slate200),
-                        ),
-                        child: Text(
-                          label,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: AppColors.slate700,
+                      onTap: _isCalculating
+                          ? null
+                          : () {
+                              final formatted = val == val.roundToDouble()
+                                  ? val.toInt().toString()
+                                  : val.toString();
+                              _weightController.text = formatted;
+                              _handleExecute(customWeight: val);
+                            },
+                      child: Opacity(
+                        opacity: _isCalculating ? 0.6 : 1.0,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 13,
+                            vertical: 7,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.slate100,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: AppColors.slate200),
+                          ),
+                          child: Text(
+                            label,
+                            style: const TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.slate700,
+                            ),
                           ),
                         ),
                       ),
@@ -405,29 +456,60 @@ class _PredictScreenState extends State<PredictScreen> {
               ],
 
               const SizedBox(height: 18),
-              ElevatedButton.icon(
-                onPressed: () => _handleExecute(),
+              ElevatedButton(
+                onPressed: _isCalculating ? null : () => _handleExecute(),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppColors.emerald700,
+                  disabledBackgroundColor:
+                      AppColors.emerald700.withOpacity(0.8),
                   foregroundColor: Colors.white,
+                  disabledForegroundColor: Colors.white,
                   elevation: 0,
                   padding: const EdgeInsets.symmetric(vertical: 16),
                   shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                icon: const Icon(
-                  Icons.bolt,
-                  color: AppColors.amber300,
-                  size: 22,
-                ),
-                label: const Text(
-                  'Calculate Batch Forecast',
-                  style: TextStyle(
-                    fontSize: 15.5,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+                child: _isCalculating
+                    ? const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: Colors.white,
+                            ),
+                          ),
+                          SizedBox(width: 10),
+                          Text(
+                            'Calculating yield...',
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      )
+                    : const Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          Icon(
+                            Icons.calculate_outlined,
+                            color: Colors.white,
+                            size: 20,
+                          ),
+                          SizedBox(width: 8),
+                          Text(
+                            'Calculate Batch Forecast',
+                            style: TextStyle(
+                              fontSize: 15.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
               ),
             ],
           ),
@@ -436,12 +518,28 @@ class _PredictScreenState extends State<PredictScreen> {
         // 2. RESULTS & COMMERCIAL FORECAST
         if (result != null) ...[
           const SizedBox(height: 24),
-          Container(
+          AnimatedContainer(
+            key: _resultKey,
+            duration: const Duration(milliseconds: 280),
             padding: EdgeInsets.all(isCompact ? 18 : 24),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.slate200),
+              border: Border.all(
+                color: _highlightResult
+                    ? AppColors.emerald500
+                    : AppColors.slate200,
+                width: _highlightResult ? 2 : 1,
+              ),
+              boxShadow: _highlightResult
+                  ? [
+                      BoxShadow(
+                        color: AppColors.emerald500.withOpacity(0.18),
+                        blurRadius: 12,
+                        spreadRadius: 2,
+                      ),
+                    ]
+                  : null,
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -455,48 +553,20 @@ class _PredictScreenState extends State<PredictScreen> {
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Wrap(
-                          crossAxisAlignment: WrapCrossAlignment.center,
-                          spacing: 8,
-                          runSpacing: 6,
-                          children: [
-                            const Text(
-                              'Forecast Summary',
-                              style: TextStyle(
-                                fontSize: 19,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.slate900,
-                                letterSpacing: -0.3,
-                              ),
-                            ),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                                vertical: 3,
-                              ),
-                              decoration: BoxDecoration(
-                                color: AppColors.emerald50,
-                                borderRadius: BorderRadius.circular(999),
-                                border: Border.all(color: AppColors.emerald200),
-                              ),
-                              child: Text(
-                                result.isSingleSample
-                                    ? 'Single-Sample Formula (W = ${result.repWeight.toStringAsFixed(0)} g)'
-                                    : 'Batch Scaling (Mean = ${result.repWeight.toStringAsFixed(2)} g/fruit)',
-                                style: const TextStyle(
-                                  fontSize: 11,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.emerald800,
-                                ),
-                              ),
-                            ),
-                          ],
+                        const Text(
+                          'Forecast Summary',
+                          style: TextStyle(
+                            fontSize: 19,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.slate900,
+                            letterSpacing: -0.3,
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(
                           result.isSingleSample
-                              ? 'Direct per-sample regression output evaluated at W = ${result.repWeight.toStringAsFixed(0)} g:'
-                              : 'Calibrated extraction metrics based on empirical calamansi density:',
+                              ? 'Single-sample evaluation at W = ${result.repWeight.toStringAsFixed(0)} g'
+                              : 'Batch scaling using ${result.repWeight.toStringAsFixed(2)} g mean fruit weight',
                           style: const TextStyle(
                             fontSize: 13,
                             color: AppColors.slate500,
@@ -535,12 +605,12 @@ class _PredictScreenState extends State<PredictScreen> {
 
                 const SizedBox(height: 20),
 
-                // Commercial Bottling & Inventory Yields
+                // Container Equivalent Estimates
                 Container(
                   padding: const EdgeInsets.all(18),
                   decoration: BoxDecoration(
                     color: AppColors.slate50,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: AppColors.slate200),
                   ),
                   child: Column(
@@ -556,10 +626,10 @@ class _PredictScreenState extends State<PredictScreen> {
                           SizedBox(width: 6),
                           Expanded(
                             child: Text(
-                              'COMMERCIAL BOTTLING & INVENTORY YIELDS',
+                              'ESTIMATED CONTAINER COUNTS',
                               style: TextStyle(
                                 fontSize: 11.5,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: AppColors.slate700,
                                 letterSpacing: 0.5,
                               ),
@@ -575,17 +645,14 @@ class _PredictScreenState extends State<PredictScreen> {
                             _buildBottleCard(
                               '330 mL Bottles',
                               '~${result.bottles330}',
-                              'Ready-to-drink size',
                             ),
                             _buildBottleCard(
                               '500 mL Bottles',
                               '~${result.bottles500}',
-                              'Retail concentrate format',
                             ),
                             _buildBottleCard(
-                              '1.0 Liter Commercial Jugs',
+                              '1.0 L Jugs',
                               '~${result.bottles1000}',
-                              'Pure juice catering volume',
                             ),
                           ];
                           if (isWide) {
@@ -659,12 +726,17 @@ class _PredictScreenState extends State<PredictScreen> {
                     ),
                   ),
                   IconButton(
-                    onPressed: widget.onRefreshLogs,
+                    onPressed: _handleRefresh,
                     tooltip: 'Refresh records',
-                    icon: const Icon(
-                      Icons.refresh,
-                      size: 18,
-                      color: AppColors.slate500,
+                    icon: RotationTransition(
+                      turns: _refreshSpinController,
+                      child: Icon(
+                        Icons.refresh,
+                        size: 18,
+                        color: _isRefreshing
+                            ? AppColors.emerald700
+                            : AppColors.slate500,
+                      ),
                     ),
                   ),
                 ],
@@ -988,64 +1060,40 @@ class _PredictScreenState extends State<PredictScreen> {
 
   Widget _buildPrimaryForecastCard(PredictionResult result) {
     return Container(
-      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [
-            AppColors.emerald800,
-            AppColors.emerald900,
-            AppColors.slate900,
-          ],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
+        color: AppColors.emerald50,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: AppColors.emerald200),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            spacing: 16,
-            runSpacing: 16,
-            children: [
-              Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.emerald500.withOpacity(0.28),
-                      borderRadius: BorderRadius.circular(999),
-                    ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          const Icon(
-                            Icons.workspace_premium,
-                            size: 14,
-                            color: AppColors.amber300,
-                          ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                            child: Text(
-                              ThesisModels.primary.name.toUpperCase(),
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.emerald200,
-                                letterSpacing: 0.5,
-                              ),
-                            ),
-                          ),
-                        ],
+      clipBehavior: Clip.antiAlias,
+      child: Container(
+        decoration: const BoxDecoration(
+          border: Border(
+            left: BorderSide(color: AppColors.emerald700, width: 4),
+          ),
+        ),
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 16,
+              runSpacing: 16,
+              children: [
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      ThesisModels.primary.name,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.emerald800,
                       ),
                     ),
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 6),
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: Alignment.centerLeft,
@@ -1053,131 +1101,130 @@ class _PredictScreenState extends State<PredictScreen> {
                         '${result.primaryTotalMl.toStringAsFixed(2)} mL',
                         style: const TextStyle(
                           fontFamily: AppColors.monoFont,
-                          fontSize: 34,
+                          fontSize: 32,
                           fontWeight: FontWeight.w800,
-                          color: Colors.white,
+                          color: AppColors.slate900,
                           letterSpacing: -0.5,
                         ),
                       ),
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '~${(result.primaryTotalMl / 1000.0).toStringAsFixed(3)} Liters Pure Juice',
+                      '~${(result.primaryTotalMl / 1000.0).toStringAsFixed(3)} L pure juice',
                       style: const TextStyle(
                         fontFamily: AppColors.monoFont,
-                        fontSize: 13.5,
+                        fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppColors.emerald200,
+                        color: AppColors.emerald800,
                       ),
                     ),
                   ],
                 ),
-              Wrap(
-                spacing: 10,
-                runSpacing: 10,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.emerald950.withOpacity(0.55),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.emerald700.withOpacity(0.6),
+                Wrap(
+                  spacing: 10,
+                  runSpacing: 10,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.emerald200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Est. Calamansi',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.slate500,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            result.isSingleSample
+                                ? '1 calamansi'
+                                : '~${result.count} pcs',
+                            style: const TextStyle(
+                              fontFamily: AppColors.monoFont,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.slate900,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Estimated Calamansi',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.emerald300,
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.emerald200),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Extraction Ratio',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w500,
+                              color: AppColors.slate500,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          result.isSingleSample
-                              ? '1 calamansi'
-                              : '~${result.count} calamansi',
-                          style: const TextStyle(
-                            fontFamily: AppColors.monoFont,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
+                          const SizedBox(height: 4),
+                          Text(
+                            '${result.extractionRatioPercent}%',
+                            style: const TextStyle(
+                              fontFamily: AppColors.monoFont,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.emerald700,
+                            ),
                           ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 12,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.emerald950.withOpacity(0.55),
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: AppColors.emerald700.withOpacity(0.6),
+                        ],
                       ),
                     ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        const Text(
-                          'Extraction Ratio',
-                          style: TextStyle(
-                            fontSize: 11,
-                            color: AppColors.emerald300,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${result.extractionRatioPercent}%',
-                          style: const TextStyle(
-                            fontFamily: AppColors.monoFont,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.emerald300,
-                          ),
-                        ),
-                      ],
-                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            const Divider(color: AppColors.emerald200, height: 1),
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              spacing: 12,
+              runSpacing: 6,
+              children: [
+                Text(
+                  '5-fold CV: R² = ${ThesisModels.primary.r2Percent.toStringAsFixed(2)}% • MAE = ${ThesisModels.primary.maeMl.toStringAsFixed(4)} mL',
+                  style: const TextStyle(
+                    fontSize: 12,
+                    color: AppColors.slate600,
                   ),
-                ],
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Divider(color: AppColors.emerald700.withOpacity(0.6), height: 1),
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.spaceBetween,
-            spacing: 12,
-            runSpacing: 6,
-            children: [
-              Text(
-                'Grouped 5-fold CV: R² = ${ThesisModels.primary.r2Percent.toStringAsFixed(2)}% • MAE = ${ThesisModels.primary.maeMl.toStringAsFixed(4)} mL',
-                style: const TextStyle(
-                  fontSize: 12,
-                  color: AppColors.emerald200,
                 ),
-              ),
-              const Text(
-                'Weight-only, out-of-fold estimate',
-                style: TextStyle(
-                  fontFamily: AppColors.monoFont,
-                  fontSize: 11,
-                  color: AppColors.emerald300,
+                const Text(
+                  'Weight-only estimate',
+                  style: TextStyle(
+                    fontFamily: AppColors.monoFont,
+                    fontSize: 11,
+                    color: AppColors.slate500,
+                  ),
                 ),
-              ),
-            ],
-          ),
-        ],
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1345,7 +1392,7 @@ class _PredictScreenState extends State<PredictScreen> {
     );
   }
 
-  Widget _buildBottleCard(String title, String count, String sub) {
+  Widget _buildBottleCard(String title, String count) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -1372,15 +1419,6 @@ class _PredictScreenState extends State<PredictScreen> {
               fontSize: 20,
               fontWeight: FontWeight.w800,
               color: AppColors.emerald700,
-            ),
-          ),
-          const SizedBox(height: 2),
-          Text(
-            sub,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 11,
-              color: AppColors.slate500,
             ),
           ),
         ],

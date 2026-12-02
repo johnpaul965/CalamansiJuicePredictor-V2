@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../models/prediction_result.dart';
 import '../services/storage_service.dart';
@@ -19,6 +20,8 @@ class _LoginScreenState extends State<LoginScreen> {
   bool _isRegister = false;
   bool _showPassword = false;
   String? _error;
+  String? _loadingTarget; // 'submit' | 'quick-user' | 'quick-admin'
+  Timer? _authTimer;
 
   final TextEditingController _usernameController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -27,13 +30,32 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
+    _authTimer?.cancel();
     _usernameController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
   }
 
+  void _completeWithLoading(String target, Future<void> Function() action) {
+    _authTimer?.cancel();
+    setState(() {
+      _loadingTarget = target;
+      _error = null;
+    });
+    _authTimer = Timer(const Duration(milliseconds: 260), () async {
+      if (!mounted) return;
+      await action();
+      if (mounted) {
+        setState(() {
+          _loadingTarget = null;
+        });
+      }
+    });
+  }
+
   Future<void> _handleSubmit() async {
+    if (_loadingTarget != null) return;
     setState(() {
       _error = null;
     });
@@ -52,6 +74,7 @@ class _LoginScreenState extends State<LoginScreen> {
     }
 
     final users = await StorageService.getUsers();
+    if (!mounted) return;
 
     if (_isRegister) {
       if (p.length < 4) {
@@ -81,9 +104,12 @@ class _LoginScreenState extends State<LoginScreen> {
         joined: joinedStr,
       );
 
-      final updated = <AppUser>[...users, newUser];
-      await StorageService.saveUsers(updated);
-      widget.onLoginSuccess(newUser);
+      _completeWithLoading('submit', () async {
+        final updated = <AppUser>[...users, newUser];
+        await StorageService.saveUsers(updated);
+        if (!mounted) return;
+        widget.onLoginSuccess(newUser);
+      });
     } else {
       AppUser? existing;
       for (final x in users) {
@@ -102,11 +128,19 @@ class _LoginScreenState extends State<LoginScreen> {
             _error = 'This account has been suspended by an Administrator.');
         return;
       }
-      widget.onLoginSuccess(existing);
+      final verifiedUser = existing;
+      _completeWithLoading('submit', () async {
+        widget.onLoginSuccess(verifiedUser);
+      });
     }
   }
 
-  Future<void> _handleQuickFill(String username, String password) async {
+  Future<void> _handleQuickFill(
+    String username,
+    String password,
+    String target,
+  ) async {
+    if (_loadingTarget != null) return;
     setState(() {
       _isRegister = false;
       _error = null;
@@ -114,6 +148,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _passwordController.text = password;
     });
     final users = await StorageService.getUsers();
+    if (!mounted) return;
     for (final x in users) {
       if (x.username.toLowerCase() == username.toLowerCase() &&
           x.password == password) {
@@ -122,7 +157,9 @@ class _LoginScreenState extends State<LoginScreen> {
               _error = 'This account has been suspended by an Administrator.');
           return;
         }
-        widget.onLoginSuccess(x);
+        _completeWithLoading(target, () async {
+          widget.onLoginSuccess(x);
+        });
         return;
       }
     }
@@ -183,19 +220,21 @@ class _LoginScreenState extends State<LoginScreen> {
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Logo Badge
+                    // Logo Mark
                     Center(
                       child: Container(
-                        width: 56,
-                        height: 56,
+                        width: 48,
+                        height: 48,
                         decoration: BoxDecoration(
-                          color: AppColors.emerald100,
-                          borderRadius: BorderRadius.circular(16),
+                          color: AppColors.emerald50,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.emerald200),
                         ),
                         alignment: Alignment.center,
-                        child: const Text(
-                          '🍋',
-                          style: TextStyle(fontSize: 28, height: 1),
+                        child: const Icon(
+                          Icons.eco_outlined,
+                          size: 24,
+                          color: AppColors.emerald700,
                         ),
                       ),
                     ),
@@ -209,7 +248,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           fontSize: 22,
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w700,
                           color: AppColors.slate900,
                           letterSpacing: -0.4,
                         ),
@@ -217,7 +256,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 4),
                     const Text(
-                      'Leyte Normal University • Tacloban City Harvest Study',
+                      'Leyte Normal University • Tacloban City Study',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -227,7 +266,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     ),
                     const SizedBox(height: 3),
                     const Text(
-                      'Predict pure juice extraction yield using trained regression algorithms',
+                      'Estimate juice yield from total harvest weight',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 12,
@@ -449,25 +488,50 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     const SizedBox(height: 16),
                     ElevatedButton(
-                      onPressed: _handleSubmit,
+                      onPressed: _loadingTarget != null ? null : _handleSubmit,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppColors.emerald700,
+                        disabledBackgroundColor:
+                            AppColors.emerald700.withOpacity(0.75),
                         foregroundColor: Colors.white,
+                        disabledForegroundColor: Colors.white,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(12),
                         ),
                       ),
-                      child: Text(
-                        _isRegister
-                            ? 'Create Account & Sign In'
-                            : 'Sign In to Predictor',
-                        style: const TextStyle(
-                          fontSize: 14,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
+                      child: _loadingTarget == 'submit'
+                          ? Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                const SizedBox(
+                                  width: 16,
+                                  height: 16,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Text(
+                                  _isRegister
+                                      ? 'Creating account...'
+                                      : 'Signing in...',
+                                  style: const TextStyle(
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
+                            )
+                          : Text(
+                              _isRegister ? 'Create Account' : 'Sign In',
+                              style: const TextStyle(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
                     ),
 
                     // DEMO ACCOUNTS DIVIDER
@@ -613,8 +677,13 @@ class _LoginScreenState extends State<LoginScreen> {
                       children: [
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () =>
-                                _handleQuickFill('farmer_juan', 'user123'),
+                            onPressed: _loadingTarget != null
+                                ? null
+                                : () => _handleQuickFill(
+                                      'farmer_juan',
+                                      'user123',
+                                      'quick-user',
+                                    ),
                             style: OutlinedButton.styleFrom(
                               backgroundColor: Colors.white,
                               foregroundColor: AppColors.slate700,
@@ -625,14 +694,25 @@ class _LoginScreenState extends State<LoginScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            icon: const Icon(
-                              Icons.eco_outlined,
-                              size: 15,
-                              color: AppColors.emerald600,
-                            ),
-                            label: const Text(
-                              'Quick User',
-                              style: TextStyle(
+                            icon: _loadingTarget == 'quick-user'
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.emerald600,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.eco_outlined,
+                                    size: 15,
+                                    color: AppColors.emerald600,
+                                  ),
+                            label: Text(
+                              _loadingTarget == 'quick-user'
+                                  ? 'Signing in...'
+                                  : 'Quick User',
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -642,8 +722,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         const SizedBox(width: 8),
                         Expanded(
                           child: OutlinedButton.icon(
-                            onPressed: () =>
-                                _handleQuickFill('admin', 'admin123'),
+                            onPressed: _loadingTarget != null
+                                ? null
+                                : () => _handleQuickFill(
+                                      'admin',
+                                      'admin123',
+                                      'quick-admin',
+                                    ),
                             style: OutlinedButton.styleFrom(
                               backgroundColor: Colors.white,
                               foregroundColor: AppColors.amber900,
@@ -654,14 +739,25 @@ class _LoginScreenState extends State<LoginScreen> {
                                 borderRadius: BorderRadius.circular(12),
                               ),
                             ),
-                            icon: const Icon(
-                              Icons.verified_user_outlined,
-                              size: 15,
-                              color: AppColors.amber600,
-                            ),
-                            label: const Text(
-                              'Quick Admin',
-                              style: TextStyle(
+                            icon: _loadingTarget == 'quick-admin'
+                                ? const SizedBox(
+                                    width: 14,
+                                    height: 14,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: AppColors.amber600,
+                                    ),
+                                  )
+                                : const Icon(
+                                    Icons.verified_user_outlined,
+                                    size: 15,
+                                    color: AppColors.amber600,
+                                  ),
+                            label: Text(
+                              _loadingTarget == 'quick-admin'
+                                  ? 'Signing in...'
+                                  : 'Quick Admin',
+                              style: const TextStyle(
                                 fontSize: 12,
                                 fontWeight: FontWeight.w700,
                               ),

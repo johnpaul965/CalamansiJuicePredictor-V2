@@ -36,6 +36,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
     final csv = StorageService.buildLogsCsv(targetLogs);
     await Clipboard.setData(ClipboardData(text: csv));
     if (!mounted) return;
+    widget.onShowToast?.call(
+      'Copied ${targetLogs.length} record(s) CSV to clipboard.',
+    );
 
     showDialog<void>(
       context: context,
@@ -122,9 +125,9 @@ class _HistoryScreenState extends State<HistoryScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(8),
-              decoration: const BoxDecoration(
+              decoration: BoxDecoration(
                 color: AppColors.red50,
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(10),
               ),
               child: const Icon(
                 Icons.warning_amber_rounded,
@@ -248,7 +251,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                   'Harvest Prediction History',
                                   style: TextStyle(
                                     fontSize: 19,
-                                    fontWeight: FontWeight.w800,
+                                    fontWeight: FontWeight.w700,
                                     color: AppColors.slate900,
                                     letterSpacing: -0.3,
                                   ),
@@ -258,7 +261,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           ),
                           SizedBox(height: 4),
                           Text(
-                            'Review and audit logged calamansi batch calculations and juice yield outputs',
+                            'Review or export saved batch yield predictions.',
                             style: TextStyle(
                               fontSize: 13,
                               color: AppColors.slate500,
@@ -272,7 +275,12 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           runSpacing: 8,
                           children: [
                             OutlinedButton.icon(
-                              onPressed: () => _handleExportCsv(userLogs),
+                              onPressed: () {
+                                final recordsToExport = _searchQuery.trim().isNotEmpty
+                                    ? filteredLogs
+                                    : userLogs;
+                                _handleExportCsv(recordsToExport);
+                              },
                               style: OutlinedButton.styleFrom(
                                 backgroundColor: Colors.white,
                                 foregroundColor: AppColors.slate700,
@@ -352,6 +360,20 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           size: 18,
                           color: AppColors.slate400,
                         ),
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                tooltip: 'Clear search',
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                                icon: const Icon(
+                                  Icons.close,
+                                  size: 16,
+                                  color: AppColors.slate400,
+                                ),
+                              )
+                            : null,
                         filled: true,
                         fillColor: AppColors.slate50,
                         isDense: true,
@@ -373,6 +395,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         ),
                       ),
                     ),
+                    if (_searchQuery.trim().isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Text(
+                        'Showing ${filteredLogs.length} of ${userLogs.length} records',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.slate500,
+                        ),
+                      ),
+                    ],
                   ],
                 ],
               ),
@@ -447,16 +479,18 @@ class _HistoryScreenState extends State<HistoryScreen> {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Container(
-                              width: 44,
-                              height: 44,
+                              width: 40,
+                              height: 40,
                               decoration: BoxDecoration(
-                                color: AppColors.emerald100,
-                                borderRadius: BorderRadius.circular(12),
+                                color: AppColors.emerald50,
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(color: AppColors.emerald200),
                               ),
                               alignment: Alignment.center,
-                              child: const Text(
-                                '🍋',
-                                style: TextStyle(fontSize: 20),
+                              child: const Icon(
+                                Icons.eco_outlined,
+                                size: 20,
+                                color: AppColors.emerald700,
                               ),
                             ),
                             const SizedBox(width: 14),
@@ -474,38 +508,16 @@ class _HistoryScreenState extends State<HistoryScreen> {
                                         item.weight,
                                         style: const TextStyle(
                                           fontSize: 14,
-                                          fontWeight: FontWeight.w800,
+                                          fontWeight: FontWeight.w700,
                                           color: AppColors.slate900,
                                         ),
                                       ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: AppColors.emerald100,
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                        ),
-                                        child: const Row(
-                                          mainAxisSize: MainAxisSize.min,
-                                          children: [
-                                            Icon(
-                                              Icons.workspace_premium,
-                                              size: 11,
-                                              color: AppColors.emerald800,
-                                            ),
-                                            SizedBox(width: 3),
-                                            Text(
-                                              'Poly+ Ridge',
-                                              style: TextStyle(
-                                                fontSize: 10,
-                                                fontWeight: FontWeight.w800,
-                                                color: AppColors.emerald800,
-                                              ),
-                                            ),
-                                          ],
+                                      const Text(
+                                        'Poly+ Ridge',
+                                        style: TextStyle(
+                                          fontSize: 11,
+                                          fontWeight: FontWeight.w600,
+                                          color: AppColors.emerald700,
                                         ),
                                       ),
                                     ],

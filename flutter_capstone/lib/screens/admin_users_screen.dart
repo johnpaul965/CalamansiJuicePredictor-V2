@@ -636,9 +636,71 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
   }
 
   Future<void> _exportCsv() async {
+    if (widget.logs.isEmpty) {
+      widget.onShowToast('No audit logs to export.');
+      return;
+    }
     final csv = StorageService.buildLogsCsv(widget.logs);
     await Clipboard.setData(ClipboardData(text: csv));
-    widget.onShowToast('CSV audit logs copied to clipboard.');
+    if (!mounted) return;
+    widget.onShowToast('Copied ${widget.logs.length} audit log(s) CSV to clipboard.');
+  }
+
+  Future<void> _confirmSignOut() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Sign Out of Admin Console?',
+          style: TextStyle(
+            fontSize: 17,
+            fontWeight: FontWeight.w700,
+            color: AppColors.slate900,
+          ),
+        ),
+        content: const Text(
+          'Are you sure you want to sign out of your administrator session?',
+          style: TextStyle(fontSize: 13.5, color: AppColors.slate600),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(false),
+            style: TextButton.styleFrom(
+              backgroundColor: AppColors.slate100,
+              foregroundColor: AppColors.slate700,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(ctx).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.emerald700,
+              foregroundColor: Colors.white,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+            ),
+            child: const Text(
+              'Sign Out',
+              style: TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      widget.onSignOut();
+    }
   }
 
   @override
@@ -665,101 +727,51 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                   child: Row(
                     children: [
                       Container(
-                        width: isCompact ? 36 : 40,
-                        height: isCompact ? 36 : 40,
+                        width: 36,
+                        height: 36,
                         decoration: BoxDecoration(
-                          color: AppColors.emerald600.withOpacity(0.22),
-                          borderRadius: BorderRadius.circular(11),
-                          border: Border.all(
-                            color: AppColors.emerald500.withOpacity(0.45),
-                          ),
+                          color: AppColors.slate800,
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: AppColors.slate700),
                         ),
                         alignment: Alignment.center,
-                        child: Text(
-                          '🛡️',
-                          style: TextStyle(fontSize: isCompact ? 17 : 18),
+                        child: const Icon(
+                          Icons.shield_outlined,
+                          size: 19,
+                          color: AppColors.emerald400,
                         ),
                       ),
                       SizedBox(width: isCompact ? 10 : 12),
-                      Expanded(
+                      const Expanded(
                         child: Column(
                           mainAxisAlignment: MainAxisAlignment.center,
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            if (isCompact)
-                              const FittedBox(
-                                fit: BoxFit.scaleDown,
-                                alignment: Alignment.centerLeft,
-                                child: Text(
-                                  'Calamansi Yield Predictor',
-                                  maxLines: 1,
-                                  style: TextStyle(
-                                    fontSize: 16,
-                                    fontWeight: FontWeight.w800,
-                                    color: Colors.white,
-                                    letterSpacing: -0.3,
-                                  ),
-                                ),
-                              )
-                            else
-                              Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const Flexible(
-                                    child: Text(
-                                      'Calamansi Yield Predictor',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        fontSize: 16,
-                                        fontWeight: FontWeight.w800,
-                                        color: Colors.white,
-                                        letterSpacing: -0.3,
-                                      ),
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    padding: const EdgeInsets.symmetric(
-                                      horizontal: 8,
-                                      vertical: 2,
-                                    ),
-                                    decoration: BoxDecoration(
-                                      color:
-                                          AppColors.emerald500.withOpacity(0.2),
-                                      borderRadius: BorderRadius.circular(999),
-                                      border: Border.all(
-                                        color: AppColors.emerald500
-                                            .withOpacity(0.4),
-                                      ),
-                                    ),
-                                    child: const Text(
-                                      'ADMIN CONSOLE',
-                                      style: TextStyle(
-                                        fontSize: 9.5,
-                                        fontWeight: FontWeight.w800,
-                                        color: AppColors.emerald300,
-                                        letterSpacing: 0.5,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            const SizedBox(height: 2),
                             FittedBox(
                               fit: BoxFit.scaleDown,
                               alignment: Alignment.centerLeft,
                               child: Text(
-                                isCompact
-                                    ? 'Admin Console • Leyte Normal University'
-                                    : 'Leyte Normal University • Tacloban City Study',
+                                'Calamansi Yield Predictor',
+                                maxLines: 1,
+                                style: TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w700,
+                                  color: Colors.white,
+                                  letterSpacing: -0.3,
+                                ),
+                              ),
+                            ),
+                            SizedBox(height: 1),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                'Admin • Leyte Normal University',
                                 maxLines: 1,
                                 style: TextStyle(
                                   fontSize: 11,
-                                  fontWeight: FontWeight.w600,
-                                  color: isCompact
-                                      ? AppColors.emerald300
-                                      : AppColors.slate300,
+                                  fontWeight: FontWeight.w500,
+                                  color: AppColors.slate300,
                                 ),
                               ),
                             ),
@@ -771,56 +783,56 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         constraints: BoxConstraints(
                           maxWidth: isCompact ? 105 : 160,
                         ),
-                        padding: EdgeInsets.symmetric(
-                          horizontal: isCompact ? 10 : 12,
-                          vertical: 5,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
                         ),
                         decoration: BoxDecoration(
                           color: AppColors.slate800,
-                          borderRadius: BorderRadius.circular(999),
+                          borderRadius: BorderRadius.circular(8),
                           border: Border.all(color: AppColors.slate700),
                         ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Container(
-                              width: 7,
-                              height: 7,
-                              decoration: const BoxDecoration(
-                                color: AppColors.emerald400,
-                                shape: BoxShape.circle,
-                              ),
-                            ),
-                            const SizedBox(width: 6),
-                            Flexible(
-                              child: Text(
-                                widget.currentUser.username,
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.slate100,
-                                ),
-                              ),
-                            ),
-                          ],
+                        child: Text(
+                          widget.currentUser.username,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.slate100,
+                          ),
                         ),
                       ),
-                      const SizedBox(width: 4),
-                      IconButton(
-                        onPressed: widget.onSignOut,
-                        tooltip: 'Sign Out',
-                        visualDensity: VisualDensity.compact,
-                        constraints: const BoxConstraints(
-                          minWidth: 36,
-                          minHeight: 36,
-                        ),
-                        padding: const EdgeInsets.all(6),
-                        icon: const Icon(
-                          Icons.logout_rounded,
-                          size: 19,
-                          color: AppColors.slate300,
+                      const SizedBox(width: 6),
+                      InkWell(
+                        onTap: _confirmSignOut,
+                        borderRadius: BorderRadius.circular(8),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 6,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.logout_rounded,
+                                size: 17,
+                                color: AppColors.slate300,
+                              ),
+                              if (!isCompact) ...[
+                                const SizedBox(width: 5),
+                                const Text(
+                                  'Sign Out',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppColors.slate300,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
                         ),
                       ),
                     ],
@@ -864,8 +876,8 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                         const SizedBox(width: 6),
                         _adminNavTab(
                           id: 'research',
-                          icon: Icons.shield_outlined,
-                          label: 'Research Analytics Portal',
+                          icon: Icons.bar_chart_rounded,
+                          label: 'Model Evaluation',
                           iconColor: AppColors.emerald600,
                         ),
                       ],
@@ -938,20 +950,13 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
             ),
             if (countBadge != null) ...[
               const SizedBox(width: 6),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
-                decoration: BoxDecoration(
-                  color: AppColors.slate100,
-                  borderRadius: BorderRadius.circular(999),
-                ),
-                child: Text(
-                  '$countBadge',
-                  style: const TextStyle(
-                    fontFamily: AppColors.monoFont,
-                    fontSize: 10.5,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.slate600,
-                  ),
+              Text(
+                '($countBadge)',
+                style: const TextStyle(
+                  fontFamily: AppColors.monoFont,
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                  color: AppColors.slate500,
                 ),
               ),
             ],
@@ -968,7 +973,7 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
     if (_activeTab == 'audit') {
       return _buildAuditTab();
     }
-    return const ModelComparisonScreen();
+    return ModelComparisonScreen(onShowToast: widget.onShowToast);
   }
 
   Widget _buildUsersTab() {
@@ -993,17 +998,17 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'User Accounts & Access Control',
+                    'User Accounts',
                     style: TextStyle(
                       fontSize: 19,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.slate900,
                       letterSpacing: -0.3,
                     ),
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'Manage system credentials, activation status, and role permissions',
+                    'Manage user accounts, roles, and access status',
                     style: TextStyle(
                       fontSize: 13,
                       color: AppColors.slate500,
@@ -1103,51 +1108,56 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                                       ),
                                       Container(
                                         padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
+                                          horizontal: 6,
                                           vertical: 2,
                                         ),
                                         decoration: BoxDecoration(
                                           color: isAdmin
-                                              ? AppColors.emerald100
+                                              ? AppColors.emerald50
                                               : AppColors.slate100,
                                           borderRadius:
-                                              BorderRadius.circular(999),
+                                              BorderRadius.circular(5),
+                                          border: isAdmin
+                                              ? Border.all(
+                                                  color: AppColors.emerald200,
+                                                )
+                                              : null,
                                         ),
                                         child: Text(
                                           u.role.toUpperCase(),
                                           style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w800,
+                                            fontSize: 10.5,
+                                            fontWeight: FontWeight.w600,
                                             color: isAdmin
                                                 ? AppColors.emerald800
                                                 : AppColors.slate600,
-                                            letterSpacing: 0.4,
+                                            letterSpacing: 0.3,
                                           ),
                                         ),
                                       ),
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 8,
-                                          vertical: 2,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: isSuspended
-                                              ? AppColors.red100
-                                              : AppColors.emerald50,
-                                          borderRadius:
-                                              BorderRadius.circular(999),
-                                        ),
-                                        child: Text(
-                                          u.status,
-                                          style: TextStyle(
-                                            fontSize: 10,
-                                            fontWeight: FontWeight.w700,
-                                            color: isSuspended
-                                                ? AppColors.red700
-                                                : AppColors.emerald700,
+                                      if (isSuspended)
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 6,
+                                            vertical: 2,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: AppColors.red50,
+                                            borderRadius:
+                                                BorderRadius.circular(5),
+                                            border: Border.all(
+                                              color: AppColors.red200,
+                                            ),
+                                          ),
+                                          child: const Text(
+                                            'Suspended',
+                                            style: TextStyle(
+                                              fontSize: 10.5,
+                                              fontWeight: FontWeight.w600,
+                                              color: AppColors.red700,
+                                            ),
                                           ),
                                         ),
-                                      ),
                                     ],
                                   ),
                                   const SizedBox(height: 3),
@@ -1276,14 +1286,14 @@ class _AdminUsersScreenState extends State<AdminUsersScreen> {
                     'Batch Prediction Audit Logs',
                     style: TextStyle(
                       fontSize: 19,
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w700,
                       color: AppColors.slate900,
                       letterSpacing: -0.3,
                     ),
                   ),
                   SizedBox(height: 3),
                   Text(
-                    'Central audit trail of all batch calculations recorded across field user sessions',
+                    'Recorded batch predictions across all user accounts',
                     style: TextStyle(
                       fontSize: 13,
                       color: AppColors.slate500,

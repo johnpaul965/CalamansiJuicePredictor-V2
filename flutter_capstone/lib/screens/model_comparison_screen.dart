@@ -1,14 +1,45 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../services/prediction_service.dart';
 import '../theme/app_colors.dart';
 
-class ModelComparisonScreen extends StatelessWidget {
+class ModelComparisonScreen extends StatefulWidget {
   final VoidCallback? onBackToPredict;
+  final ValueChanged<String>? onShowToast;
 
   const ModelComparisonScreen({
     super.key,
     this.onBackToPredict,
+    this.onShowToast,
   });
+
+  @override
+  State<ModelComparisonScreen> createState() => _ModelComparisonScreenState();
+}
+
+class _ModelComparisonScreenState extends State<ModelComparisonScreen> {
+  String? _copiedModel;
+  Timer? _copyTimer;
+
+  @override
+  void dispose() {
+    _copyTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _copyFormula(String name, String formula) async {
+    await Clipboard.setData(ClipboardData(text: formula));
+    if (!mounted) return;
+    setState(() => _copiedModel = name);
+    widget.onShowToast?.call('Copied $name formula.');
+    _copyTimer?.cancel();
+    _copyTimer = Timer(const Duration(milliseconds: 1500), () {
+      if (mounted) {
+        setState(() => _copiedModel = null);
+      }
+    });
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -38,9 +69,9 @@ class ModelComparisonScreen extends StatelessWidget {
                   Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      if (onBackToPredict != null) ...[
+                      if (widget.onBackToPredict != null) ...[
                         TextButton.icon(
-                          onPressed: onBackToPredict,
+                          onPressed: widget.onBackToPredict,
                           icon: const Icon(Icons.arrow_back, size: 16),
                           label: const Text('Back to Predictor'),
                           style: TextButton.styleFrom(
@@ -49,64 +80,25 @@ class ModelComparisonScreen extends StatelessWidget {
                         ),
                         const SizedBox(width: 8),
                       ],
-                      Flexible(
+                      const Flexible(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Wrap(
-                              spacing: 8,
-                              runSpacing: 6,
-                              children: [
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 10,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.emerald50,
-                                    borderRadius: BorderRadius.circular(999),
-                                    border: Border.all(
-                                      color: AppColors.emerald200,
-                                    ),
-                                  ),
-                                  child: const Text(
-                                    'WEIGHT-ONLY MODEL EVALUATION',
-                                    style: TextStyle(
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.emerald700,
-                                      letterSpacing: 0.5,
-                                    ),
-                                  ),
-                                ),
-                                Container(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 8,
-                                    vertical: 3,
-                                  ),
-                                  decoration: BoxDecoration(
-                                    color: AppColors.slate100,
-                                    borderRadius: BorderRadius.circular(999),
-                                  ),
-                                  child: const Text(
-                                    'Clean samples (N = ${ResearchMetadata.cleanSamples})',
-                                    style: TextStyle(
-                                      fontSize: 11,
-                                      fontWeight: FontWeight.w700,
-                                      color: AppColors.slate500,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 6),
-                            const Text(
+                            Text(
                               'Tacloban City Calamansi Harvest Study • Model Evaluation',
                               style: TextStyle(
                                 fontSize: 17,
-                                fontWeight: FontWeight.w800,
+                                fontWeight: FontWeight.w700,
                                 color: AppColors.slate900,
                                 letterSpacing: -0.3,
+                              ),
+                            ),
+                            SizedBox(height: 3),
+                            Text(
+                              'Weight-only regression benchmark on N = ${ResearchMetadata.cleanSamples} clean samples',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: AppColors.slate500,
                               ),
                             ),
                           ],
@@ -121,7 +113,7 @@ class ModelComparisonScreen extends StatelessWidget {
                     ),
                     decoration: BoxDecoration(
                       color: AppColors.slate50,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(8),
                       border: Border.all(color: AppColors.slate200),
                     ),
                     child: const Row(
@@ -137,7 +129,7 @@ class ModelComparisonScreen extends StatelessWidget {
                           ResearchMetadata.institution,
                           style: TextStyle(
                             fontSize: 12,
-                            fontWeight: FontWeight.w700,
+                            fontWeight: FontWeight.w600,
                             color: AppColors.slate600,
                           ),
                         ),
@@ -149,143 +141,112 @@ class ModelComparisonScreen extends StatelessWidget {
             ),
             const SizedBox(height: 24),
 
-            // Header Hero Banner: Best-Performing Model
+            // Primary Model Summary
             Container(
-              padding: EdgeInsets.all(isCompact ? 20 : 28),
               decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [
-                    AppColors.slate900,
-                    AppColors.emerald950,
-                    AppColors.slate900,
-                  ],
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                ),
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(
-                  color: AppColors.emerald700.withOpacity(0.5),
-                ),
+                color: AppColors.emerald50,
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.emerald200),
               ),
-              child: Wrap(
-                alignment: WrapAlignment.spaceBetween,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                spacing: 20,
-                runSpacing: 18,
-                children: [
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 620),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 11,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: AppColors.emerald500.withOpacity(0.22),
-                            borderRadius: BorderRadius.circular(999),
-                            border: Border.all(
-                              color: AppColors.emerald400.withOpacity(0.4),
+              clipBehavior: Clip.antiAlias,
+              child: Container(
+                decoration: const BoxDecoration(
+                  border: Border(
+                    left: BorderSide(color: AppColors.emerald700, width: 4),
+                  ),
+                ),
+                padding: EdgeInsets.all(isCompact ? 18 : 24),
+                child: Wrap(
+                  alignment: WrapAlignment.spaceBetween,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  spacing: 20,
+                  runSpacing: 18,
+                  children: [
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 620),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Primary Model • Grouped 5-Fold CV',
+                            style: TextStyle(
+                              fontSize: 12,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.emerald800,
                             ),
                           ),
-                          child: const Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.workspace_premium,
-                                size: 15,
-                                color: AppColors.amber300,
-                              ),
-                              SizedBox(width: 6),
-                              Flexible(
-                                child: Text(
-                                  'BEST-PERFORMING MODEL • 5-FOLD CV',
-                                  style: TextStyle(
-                                    fontSize: 10.5,
-                                    fontWeight: FontWeight.w800,
-                                    color: AppColors.emerald300,
-                                    letterSpacing: 0.4,
-                                  ),
-                                ),
-                              ),
-                            ],
+                          const SizedBox(height: 6),
+                          Text(
+                            ThesisModels.primary.name,
+                            style: TextStyle(
+                              fontSize: isCompact ? 20 : 24,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.slate900,
+                              letterSpacing: -0.4,
+                              height: 1.2,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          ThesisModels.primary.name,
-                          style: TextStyle(
-                            fontSize: isCompact ? 22 : 26,
-                            fontWeight: FontWeight.w800,
-                            color: Colors.white,
-                            letterSpacing: -0.4,
-                            height: 1.2,
+                          const SizedBox(height: 8),
+                          const Text(
+                            'Evaluated using weight-grouped 5-fold cross-validation on ${ResearchMetadata.cleanSamples} clean samples with in-fold outlier cleaning and L2 Ridge regularization.',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: AppColors.slate600,
+                              height: 1.48,
+                            ),
                           ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Text(
-                          'Evaluated using weight-grouped 5-fold cross-validation on ${ResearchMetadata.cleanSamples} verified clean calamansi samples with in-fold outlier cleaning and L2 Ridge regularization.',
-                          style: TextStyle(
-                            fontSize: 13,
-                            color: AppColors.emerald100,
-                            height: 1.48,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Container(
-                    width: isCompact ? double.infinity : null,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 20,
-                      vertical: 16,
-                    ),
-                    decoration: BoxDecoration(
-                      color: AppColors.emerald900.withOpacity(0.65),
-                      borderRadius: BorderRadius.circular(14),
-                      border: Border.all(
-                        color: AppColors.emerald500.withOpacity(0.55),
+                        ],
                       ),
                     ),
-                    child: Column(
-                      children: [
-                        const Text(
-                          'OUT-OF-FOLD R²',
-                          style: TextStyle(
-                            fontSize: 11,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.emerald300,
-                            letterSpacing: 0.6,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${ThesisModels.primary.r2Percent.toStringAsFixed(2)}%',
-                          style: const TextStyle(
-                            fontFamily: AppColors.monoFont,
-                            fontSize: 30,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.amber300,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            'MAE = ${ThesisModels.primary.maeMl.toStringAsFixed(4)} mL • RMSE = ${ThesisModels.primary.rmseMl.toStringAsFixed(4)} mL',
-                            style: const TextStyle(
-                              fontFamily: AppColors.monoFont,
-                              fontSize: 11.5,
-                              color: AppColors.emerald100,
+                    Container(
+                      width: isCompact ? double.infinity : null,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 16,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.emerald200),
+                      ),
+                      child: Column(
+                        children: [
+                          const Text(
+                            'OUT-OF-FOLD R²',
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.slate500,
+                              letterSpacing: 0.6,
                             ),
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 4),
+                          Text(
+                            '${ThesisModels.primary.r2Percent.toStringAsFixed(2)}%',
+                            style: const TextStyle(
+                              fontFamily: AppColors.monoFont,
+                              fontSize: 30,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.emerald700,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              'MAE = ${ThesisModels.primary.maeMl.toStringAsFixed(4)} mL • RMSE = ${ThesisModels.primary.rmseMl.toStringAsFixed(4)} mL',
+                              style: const TextStyle(
+                                fontFamily: AppColors.monoFont,
+                                fontSize: 11.5,
+                                color: AppColors.slate500,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(height: 20),
@@ -314,14 +275,14 @@ class ModelComparisonScreen extends StatelessWidget {
                             'Four-Model Cross-Validation Results (N = ${ResearchMetadata.cleanSamples})',
                             style: TextStyle(
                               fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                               color: AppColors.slate900,
                               letterSpacing: -0.2,
                             ),
                           ),
                           SizedBox(height: 3),
                           Text(
-                            'Out-of-fold metrics across all four weight-only regression models evaluated on verified calamansi samples.',
+                            'Out-of-fold metrics across all four weight-only regression models.',
                             style: TextStyle(
                               fontSize: 12.5,
                               color: AppColors.slate500,
@@ -329,22 +290,13 @@ class ModelComparisonScreen extends StatelessWidget {
                           ),
                         ],
                       ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: AppColors.emerald100,
-                          borderRadius: BorderRadius.circular(999),
-                        ),
-                        child: const Text(
-                          'Grouped 5-Fold CV',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            color: AppColors.emerald800,
-                          ),
+                      const Text(
+                        'Grouped 5-Fold CV',
+                        style: TextStyle(
+                          fontFamily: AppColors.monoFont,
+                          fontSize: 12,
+                          fontWeight: FontWeight.w600,
+                          color: AppColors.slate500,
                         ),
                       ),
                     ],
@@ -669,6 +621,51 @@ class ModelComparisonScreen extends StatelessWidget {
                                       color: isBest
                                           ? AppColors.emerald950
                                           : AppColors.slate700,
+                                    ),
+                                  ),
+                                ),
+                                InkWell(
+                                  onTap: () =>
+                                      _copyFormula(model.name, model.formula),
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 8,
+                                      vertical: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white,
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(
+                                        color: AppColors.slate200,
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          _copiedModel == model.name
+                                              ? Icons.check_rounded
+                                              : Icons.copy_rounded,
+                                          size: 13,
+                                          color: _copiedModel == model.name
+                                              ? AppColors.emerald700
+                                              : AppColors.slate600,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          _copiedModel == model.name
+                                              ? 'Copied'
+                                              : 'Copy',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w600,
+                                            color: _copiedModel == model.name
+                                                ? AppColors.emerald700
+                                                : AppColors.slate600,
+                                          ),
+                                        ),
+                                      ],
                                     ),
                                   ),
                                 ),
